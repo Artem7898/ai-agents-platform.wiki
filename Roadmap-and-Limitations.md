@@ -1,5 +1,7 @@
 # Статус реализации и направления развития
 
+**Русский** | [English](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations-EN)
+
 Эта страница отделяет работающие механизмы платформы от результатов, которые
 нужно получить в клиентском пилоте и на целевом хостинге. Версия кода —
 [`ff181cf`](https://github.com/Artem7898/ai-agents-platform/commit/ff181cf1ea900f51a93cc7a115f04151a128d160),

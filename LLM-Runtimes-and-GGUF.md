@@ -1,5 +1,7 @@
 # LLM runtimes и переносимый GGUF
 
+**Русский** | [English](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF-EN)
+
 Платформа использует официальный асинхронный `openai.AsyncOpenAI`. Совместимый транспорт позволяет направлять запросы в OpenAI, Ollama или операторский OpenAI-compatible endpoint. Это не делает все модели эквивалентными по JSON Schema, инструментам, качеству и цене.
 
 ## Managed runtime

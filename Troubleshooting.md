@@ -1,5 +1,7 @@
 # Диагностика локальной установки
 
+**Русский** | [English](https://github.com/Artem7898/ai-agents-platform/wiki/Troubleshooting-EN)
+
 Команды Linux ниже выполняются из корня клона репозитория после настройки `.env`
 и установки frozen-зависимостей. Перед операциями определите, где запущены web,
 worker и инфраструктура: native, основной Compose или dedicated triage. Эти

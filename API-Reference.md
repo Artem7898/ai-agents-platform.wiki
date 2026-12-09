@@ -1,5 +1,7 @@
 # HTTP API
 
+**Русский** | [English](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference-EN)
+
 Платформа имеет два token API и отдельный session API консоли. Пути и примеры сверены с коммитом [`ff181cf`](https://github.com/Artem7898/ai-agents-platform/tree/ff181cf1ea900f51a93cc7a115f04151a128d160). API не предоставляет прямую запись статуса или checkpoint запуска: исполнение управляется командами.
 
 ## Аутентификация и область доступа

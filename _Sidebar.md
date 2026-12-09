@@ -1,5 +1,40 @@
 ### AI Agents Platform
 
+[English](https://github.com/Artem7898/ai-agents-platform/wiki/Home-EN) · [Русский](https://github.com/Artem7898/ai-agents-platform/wiki/Home)
+
+### English documentation
+
+[Home](https://github.com/Artem7898/ai-agents-platform/wiki/Home-EN)
+
+**Getting started**
+
+- [Linux quick start](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux-EN)
+- [Windows 11 installation](https://github.com/Artem7898/ai-agents-platform/wiki/Installation-Windows-11-EN)
+- [Create and use an agent](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide-EN)
+- [Troubleshooting](https://github.com/Artem7898/ai-agents-platform/wiki/Troubleshooting-EN)
+
+**Platform design**
+
+- [Architecture](https://github.com/Artem7898/ai-agents-platform/wiki/Architecture-EN)
+- [Workflow engine, queue, and state](https://github.com/Artem7898/ai-agents-platform/wiki/Workflow-Engine-EN)
+- [HTTP API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference-EN)
+
+**Configuration and integrations**
+
+- [Configuration and secrets](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets-EN)
+- [LLM runtimes and GGUF](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF-EN)
+- [Search and helpdesk](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations-EN)
+- [Accounting, quotas, and billing](https://github.com/Artem7898/ai-agents-platform/wiki/Billing-and-Quotas-EN)
+
+**Operations**
+
+- [Security and data](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data-EN)
+- [Deployment and recovery](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery-EN)
+- [Testing and evidence](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence-EN)
+- [Roadmap and limitations](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations-EN)
+
+### Документация на русском
+
 [Главная](https://github.com/Artem7898/ai-agents-platform/wiki/Home)
 
 **Начало работы**

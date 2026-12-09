@@ -1,5 +1,7 @@
 # Установка на Windows 11
 
+**Русский** | [English](https://github.com/Artem7898/ai-agents-platform/wiki/Installation-Windows-11-EN)
+
 Поддерживаемый локальный вариант: Python web и worker работают нативно в
 Windows; PostgreSQL, Redis и Ollama — в Linux-контейнерах Docker Desktop с WSL2.
 Это среда разработки и демонстрации. Публичный сервер требует отдельной

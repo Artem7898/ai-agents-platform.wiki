@@ -1,5 +1,7 @@
 # Workflow: исполнение, подтверждение и восстановление
 
+**Русский** | [English](https://github.com/Artem7898/ai-agents-platform/wiki/Workflow-Engine-EN)
+
 Workflow задаётся ациклическим графом и проверяется Pydantic до исполнения. Запуск хранит снимок определения, входные данные и промежуточное состояние. Изменение исходного workflow не подменяет снимок уже созданного запуска.
 
 Эта страница описывает реализацию коммита [`ff181cf`](https://github.com/Artem7898/ai-agents-platform/tree/ff181cf1ea900f51a93cc7a115f04151a128d160). HTTP-команды приведены в [Справочнике API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference), готовый бизнес-сценарий — в [Руководстве triage](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide).

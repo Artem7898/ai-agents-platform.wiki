@@ -1,5 +1,7 @@
 # Безопасность, полномочия и жизненный цикл данных
 
+**Русский** | [English](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data-EN)
+
 Платформа сочетает аутентификацию, объектные проверки, ограничение выполнения и отдельные каналы хранения содержимого и диагностических metadata. Эти меры не устанавливают автоматически безопасность конкретного хостинга: TLS, MFA, сеть, ключи, backups и допуск клиентских данных проверяются на целевом стенде.
 
 Связанные разделы: [конфигурация и секреты](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets), [API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference), [эксплуатация](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery) и [проверенные результаты](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence).

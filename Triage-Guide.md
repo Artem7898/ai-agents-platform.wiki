@@ -1,5 +1,7 @@
 # Классификация заявок и работа оператора
 
+**Русский** | [English](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide-EN)
+
 Triage — готовый сценарий на общем workflow engine: локальная модель предлагает решение по вымышленной заявке, оператор его проверяет, а разрешённый инструмент сохраняет подтверждённый результат в тестовом HTTP-приёмнике. Категория модели сама по себе не разрешает запись.
 
 Эта страница описывает реализацию в проверенной ревизии `main`, указанной на [главной странице](https://github.com/Artem7898/ai-agents-platform/wiki/Home). Для установки окружения используйте [Linux](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux) или [Windows 11](https://github.com/Artem7898/ai-agents-platform/wiki/Installation-Windows-11).

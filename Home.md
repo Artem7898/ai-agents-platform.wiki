@@ -1,5 +1,7 @@
 # AI Agents Platform — техническая документация
 
+**Русский** | [English](https://github.com/Artem7898/ai-agents-platform/wiki/Home-EN)
+
 **AI Agents Platform** — платформа исполнения AI workflow с сохраняемым
 состоянием, фоновым worker и контролируемым вызовом инструментов. Web-приложение
 принимает команды и показывает результаты; отдельный worker выполняет граф,

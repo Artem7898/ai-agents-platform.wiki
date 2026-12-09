@@ -1,5 +1,7 @@
 # Быстрый старт: Linux
 
+**Русский** | [English](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux-EN)
+
 Этот сценарий запускает PostgreSQL в отдельном Docker Compose, а web и worker —
 в Python-окружении рабочей копии. Он предназначен для локальной разработки и
 вымышленных данных. Настройка production описана в [Эксплуатации](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery).
