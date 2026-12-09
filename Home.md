@@ -102,6 +102,11 @@ GGUF описан переносимой конфигурацией; реаль�
 
 ## Исходники и демонстрация
 
+[![AgentOps: проверка заявки оператором](https://raw.githubusercontent.com/Artem7898/ai-agents-platform/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/presentations/agentops-guide-ru/preview.png)](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/agentops-video-guide.md)
+
+Кадр из учебной записи: вымышленные данные, ответы LLM симулируются. Нажмите на
+изображение, чтобы открыть видеоинструкцию создания агента и обработки заявки.
+
 - [Репозиторий](https://github.com/Artem7898/ai-agents-platform).
 - [Документация проверенной ревизии](https://github.com/Artem7898/ai-agents-platform/tree/ff181cf1ea900f51a93cc7a115f04151a128d160/docs).
 - [Видео AgentOps с русскими субтитрами](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/agentops-video-guide.md): ответы LLM в записи явно симулируются, приложение и восстановление настоящие.
@@ -112,4 +117,3 @@ GGUF описан переносимой конфигурацией; реаль�
 [`ff181cf1ea900f51a93cc7a115f04151a128d160`](https://github.com/Artem7898/ai-agents-platform/commit/ff181cf1ea900f51a93cc7a115f04151a128d160),
 9 декабря 2026 года. Для изменения продукта сначала проверяйте исходники и CI
 новой ревизии, затем обновляйте соответствующую страницу Wiki.
-
