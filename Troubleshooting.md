@@ -57,7 +57,7 @@ Web, worker и CLI должны использовать одну БД и оди
 устранения конфликта порта. Эта команда удаляет тома с данными и весами.
 
 В Windows-инфраструктуре используется другой порт — `55434`; см.
-[[Установку Windows 11|Installation-Windows-11]].
+[Установку Windows 11](https://github.com/Artem7898/ai-agents-platform/wiki/Installation-Windows-11).
 
 ## `Select an existing active operator with --operator`
 
@@ -111,7 +111,7 @@ export TRIAGE_SESSION
 ```
 
 Полная последовательность с получением настоящего `run_id` приведена на странице
-[[Triage|Triage-Guide]]. `RUN_UUID` не является допустимым UUID. Не изменяйте
+[Triage](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide). `RUN_UUID` не является допустимым UUID. Не изменяйте
 статусы и checkpoint вручную для обхода неуспешного этапа.
 
 ## `Real Ollama structured probe failed`
@@ -193,5 +193,5 @@ uv run --frozen python manage.py runworker --once
 | Поиск выключен после обновления | Настроить `KNOWLEDGE_BASE_PROFILES` для владельца; старый глобальный URL не разрешает поиск |
 | CLI пишет `cache_invalidation_connected` или JSON лог | Это вывод программы; не вводить его как shell-команду |
 
-См. [[Квоты|Billing-and-Quotas]], [[Интеграции|Integrations]] и
-[[Восстановление|Operations-and-Recovery]].
+См. [Квоты](https://github.com/Artem7898/ai-agents-platform/wiki/Billing-and-Quotas), [Интеграции](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations) и
+[Восстановление](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery).

@@ -13,13 +13,13 @@
 
 | Задача | Страница |
 | --- | --- |
-| Запустить приложение на Linux | [[Быстрый старт Linux|Quick-Start-Linux]] |
-| Установить на Windows 11 | [[Установка Windows|Installation-Windows-11]] |
-| Создать агента и пройти согласование заявки | [[Практический сценарий triage|Triage-Guide]] |
-| Понять устройство платформы | [[Архитектура|Architecture]] и [[Движок workflow|Workflow-Engine]] |
-| Интегрироваться по HTTP | [[Справочник API|API-Reference]] |
-| Подготовить эксплуатацию и восстановление | [[Эксплуатация|Operations-and-Recovery]] |
-| Проверить границы готовности | [[Статус и направления развития|Roadmap-and-Limitations]] |
+| Запустить приложение на Linux | [Быстрый старт Linux](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux) |
+| Установить на Windows 11 | [Установка Windows](https://github.com/Artem7898/ai-agents-platform/wiki/Installation-Windows-11) |
+| Создать агента и пройти согласование заявки | [Практический сценарий triage](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide) |
+| Понять устройство платформы | [Архитектура](https://github.com/Artem7898/ai-agents-platform/wiki/Architecture) и [Движок workflow](https://github.com/Artem7898/ai-agents-platform/wiki/Workflow-Engine) |
+| Интегрироваться по HTTP | [Справочник API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference) |
+| Подготовить эксплуатацию и восстановление | [Эксплуатация](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery) |
+| Проверить границы готовности | [Статус и направления развития](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations) |
 
 ## Основной сценарий
 
@@ -41,15 +41,15 @@ runtime требуется скачать модель и пройти пров�
 
 | Область | Реализованный механизм | Документация |
 | --- | --- | --- |
-| Workflow | Валидируемый DAG, условия, лимиты, frozen snapshots | [[Движок|Workflow-Engine]] |
-| Фоновое выполнение | PostgreSQL outbox, lease, fencing и checkpoint | [[Восстановление|Operations-and-Recovery]] |
-| LLM | AsyncOpenAI, управляемые runtime и проверка возможностей | [[LLM и GGUF|LLM-Runtimes-and-GGUF]] |
-| Секреты | Серверные alias, Vault/AWS/GCP, обновление по TTL | [[Настройки и секреты|Configuration-and-Secrets]] |
-| Оператор | Согласование, V1/V2, очередь, команды и отзыв прав | [[Triage|Triage-Guide]] |
-| Интеграции | Scoped поиск и подписанный локальный helpdesk-контракт | [[Интеграции|Integrations]] |
-| Расходы | Журнал попыток LLM, резервирование, квоты и внутренний биллинг | [[Квоты и биллинг|Billing-and-Quotas]] |
-| Защита данных | Проверки полномочий, минимизация, metadata-only диагностика | [[Безопасность|Security-and-Data]] |
-| Доказательства | Аварийные сценарии, независимый приёмник и verifier | [[Тестирование|Testing-and-Evidence]] |
+| Workflow | Валидируемый DAG, условия, лимиты, frozen snapshots | [Движок](https://github.com/Artem7898/ai-agents-platform/wiki/Workflow-Engine) |
+| Фоновое выполнение | PostgreSQL outbox, lease, fencing и checkpoint | [Восстановление](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery) |
+| LLM | AsyncOpenAI, управляемые runtime и проверка возможностей | [LLM и GGUF](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF) |
+| Секреты | Серверные alias, Vault/AWS/GCP, обновление по TTL | [Настройки и секреты](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets) |
+| Оператор | Согласование, V1/V2, очередь, команды и отзыв прав | [Triage](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide) |
+| Интеграции | Scoped поиск и подписанный локальный helpdesk-контракт | [Интеграции](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations) |
+| Расходы | Журнал попыток LLM, резервирование, квоты и внутренний биллинг | [Квоты и биллинг](https://github.com/Artem7898/ai-agents-platform/wiki/Billing-and-Quotas) |
+| Защита данных | Проверки полномочий, минимизация, metadata-only диагностика | [Безопасность](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data) |
+| Доказательства | Аварийные сценарии, независимый приёмник и verifier | [Тестирование](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence) |
 
 ## Стек
 

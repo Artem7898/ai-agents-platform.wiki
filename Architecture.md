@@ -100,7 +100,7 @@ flowchart LR
 
 `version` определения — явное поле. Редактирование записи само по себе не означает создание новой неизменяемой версии. Для воспроизводимого релиза нужно выпускать отдельную версию и сохранять Git SHA, снимки и digest модели.
 
-Читайте [[Workflow и восстановление|Workflow-Engine]], [[Конфигурация и секреты|Configuration-and-Secrets]] и [[Безопасность и данные|Security-and-Data]].
+Читайте [Workflow и восстановление](https://github.com/Artem7898/ai-agents-platform/wiki/Workflow-Engine), [Конфигурация и секреты](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets) и [Безопасность и данные](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data).
 
 ## Worker, lease и восстановление
 
@@ -110,7 +110,7 @@ Worker забирает доступную outbox-команду под блок
 
 Доставка команд допускает повторение. Между принятием запроса внешним сервисом и фиксацией checkpoint существует окно неопределённости. Для такого действия нужны стабильный ключ операции, контракт дедупликации провайдера и/или независимая проверка результата. Одного статуса PostgreSQL недостаточно.
 
-Подробности: [[Эксплуатация и восстановление|Operations-and-Recovery]], [[Тесты и доказательства|Testing-and-Evidence]]. Код: [outbox](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/outbox.py), [persistence](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/persistence.py).
+Подробности: [Эксплуатация и восстановление](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery), [Тесты и доказательства](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence). Код: [outbox](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/outbox.py), [persistence](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/persistence.py).
 
 ## Границы безопасности и развёртывания
 
@@ -127,4 +127,4 @@ Web и worker запускаются отдельными процессами �
 
 Healthcheck `/ready/` подтверждает только соединение с БД. Он не доказывает доступность Ollama, работоспособность каждого инструмента, запас квоты или выполнение worker.
 
-Начните с [[Быстрого запуска Linux|Quick-Start-Linux]] или [[Установки Windows 11|Installation-Windows-11]]. Текущие ограничения и ещё не подтверждённые интеграции перечислены в [[Плане развития|Roadmap-and-Limitations]].
+Начните с [Быстрого запуска Linux](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux) или [Установки Windows 11](https://github.com/Artem7898/ai-agents-platform/wiki/Installation-Windows-11). Текущие ограничения и ещё не подтверждённые интеграции перечислены в [Плане развития](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations).

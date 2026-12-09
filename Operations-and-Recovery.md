@@ -19,7 +19,7 @@ Web, worker и миграционный процесс должны исполь
 Для production используйте `config.settings.prod`, случайный `SECRET_KEY` от
 50 символов, PostgreSQL, явные `ALLOWED_HOSTS`, HTTPS origins и защищённые
 credentials. TLS/proxy, MFA, приватная сеть, шифрование и backup policy проверяются
-на целевом стенде. См. [[Безопасность и данные|Security-and-Data]].
+на целевом стенде. См. [Безопасность и данные](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data).
 
 ## Поставка и обновление
 
@@ -51,7 +51,7 @@ credentials. TLS/proxy, MFA, приватная сеть, шифрование �
    бюджеты и неопределённые внешние операции.
 
 Для AWS/GCP production extras добавляются явно; см.
-[[Конфигурацию и секреты|Configuration-and-Secrets]]. При использовании готового
+[Конфигурацию и секреты](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets). При использовании готового
 image повторная установка зависимостей в работающем контейнере не нужна.
 
 Если legacy-таблицы созданы вне миграций, сначала сравните схему на восстановленной
@@ -106,7 +106,7 @@ key. Не создавайте новый запуск и не меняйте в
 HITL возобновляется через авторизованный resume endpoint с нужным `node_id`.
 Изменение статуса в БД не является подтверждением человека. Отмена не откатывает
 уже выполненный внешний эффект; текущий вызов останавливается по timeout или на
-допустимой границе исполнения. Подробнее — [[Workflow Engine|Workflow-Engine]].
+допустимой границе исполнения. Подробнее — [Workflow Engine](https://github.com/Artem7898/ai-agents-platform/wiki/Workflow-Engine).
 
 ## Наблюдаемость
 
@@ -122,7 +122,7 @@ HITL возобновляется через авторизованный resume
 Настройте контроль возраста команд, просроченных lease, ошибок, бюджетов и
 возраста `unknown`; назначьте дежурного и внешний канал оповещения. Порог SLA не
 разрешает автоматический resend. Payload и checkpoint — защищаемые рабочие данные;
-metadata-only диагностика описана в [[Security and Data|Security-and-Data]].
+metadata-only диагностика описана в [Security and Data](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data).
 
 ## Backup, restore и журнал удалений
 

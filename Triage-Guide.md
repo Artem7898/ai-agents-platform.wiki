@@ -2,7 +2,7 @@
 
 Triage — готовый сценарий на общем workflow engine: локальная модель предлагает решение по вымышленной заявке, оператор его проверяет, а разрешённый инструмент сохраняет подтверждённый результат в тестовом HTTP-приёмнике. Категория модели сама по себе не разрешает запись.
 
-Эта страница описывает реализацию в проверенной ревизии `main`, указанной на [[главной странице|Home]]. Для установки окружения используйте [[Linux|Quick-Start-Linux]] или [[Windows 11|Installation-Windows-11]].
+Эта страница описывает реализацию в проверенной ревизии `main`, указанной на [главной странице](https://github.com/Artem7898/ai-agents-platform/wiki/Home). Для установки окружения используйте [Linux](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux) или [Windows 11](https://github.com/Artem7898/ai-agents-platform/wiki/Installation-Windows-11).
 
 ## Сценарий и категории
 
@@ -30,7 +30,7 @@ flowchart LR
 
 Сначала runtime выключен. Команда читает версию Ollama и digest модели, выполняет реальный structured-output probe выбранной схемы и строго проверяет ответ. Только успешная проверка включает runtime. Ошибка оставляет его выключенным и записывает `probe-failure.json`; веса автоматически не загружаются, mock незаметно не подставляется.
 
-Повторный seed создаёт новую версию, сохраняя определения существующих запусков. UUID runtime, agent и workflow можно затем увидеть в административных API и интерфейсе. Создавать копию агента вручную для этого сценария не требуется; общий способ создания описан в [[архитектуре|Architecture]] и [[API|API-Reference]].
+Повторный seed создаёт новую версию, сохраняя определения существующих запусков. UUID runtime, agent и workflow можно затем увидеть в административных API и интерфейсе. Создавать копию агента вручную для этого сценария не требуется; общий способ создания описан в [архитектуре](https://github.com/Artem7898/ai-agents-platform/wiki/Architecture) и [API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference).
 
 ## Подготовка локального сценария
 
@@ -56,7 +56,7 @@ docker compose -f deploy/triage/compose.yaml exec -T ollama ollama pull qwen2.5:
 | `BILLING_ENABLED` | `false` |
 | `OUTBOX_LEASE_SECONDS` | `15` для короткого crash proof |
 
-Не копируйте значение-заглушку токена из примера в работающую установку. Не генерируйте разные sink-токены для web и worker. Порядок хранения секретов — в [[конфигурации|Configuration-and-Secrets]].
+Не копируйте значение-заглушку токена из примера в работающую установку. Не генерируйте разные sink-токены для web и worker. Порядок хранения секретов — в [конфигурации](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets).
 
 ## Создание и запуск V2
 
@@ -142,10 +142,10 @@ uv run --frozen python manage.py triage_access assign \
 
 Сохраняющий адаптер сверяет frozen-граф, результат модели и сохранённое одобрение; один `true` от вызывающего не заменяет эти проверки. Ключ операции `<run_id>:save_ticket:tool` принадлежит серверному контексту. Приёмник атомарно сохраняет первую квитанцию; повтор с тем же содержимым возвращает её, изменённый payload отклоняется.
 
-Подробный V1 `triage_demo proof` — отдельный Linux/WSL-сценарий с PostgreSQL, реальным SIGKILL только собственного worker и ожиданием lease. Он не создаёт новый run после сбоя. V2 через эту legacy-команду не объявляется доказанным; см. [[тесты и доказательства|Testing-and-Evidence]].
+Подробный V1 `triage_demo proof` — отдельный Linux/WSL-сценарий с PostgreSQL, реальным SIGKILL только собственного worker и ожиданием lease. Он не создаёт новый run после сбоя. V2 через эту legacy-команду не объявляется доказанным; см. [тесты и доказательства](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence).
 
 ## Качество модели
 
 `evaluate_triage` оценивает переданные predictions и отдельные labels, не вызывает LLM. Синтетические 12 ES/EN/RU примеров проверяют оценщик; они не подтверждают macro-F1 реальной модели или экономию времени оператора. Для пилота нужны согласованные обезличенные данные, независимые треды, точный digest весов, prompt/schema fingerprints и реальные парные тайминги.
 
-Исходники: [сценарий](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/triage/scenario.py), [схемы](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/triage/schemas.py), [инструмент записи](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/triage/tools.py). См. также [[интеграции|Integrations]] и [[ограничения|Roadmap-and-Limitations]].
+Исходники: [сценарий](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/triage/scenario.py), [схемы](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/triage/schemas.py), [инструмент записи](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/triage/tools.py). См. также [интеграции](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations) и [ограничения](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations).

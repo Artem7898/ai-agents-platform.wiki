@@ -3,7 +3,7 @@
 Поддерживаемый локальный вариант: Python web и worker работают нативно в
 Windows; PostgreSQL, Redis и Ollama — в Linux-контейнерах Docker Desktop с WSL2.
 Это среда разработки и демонстрации. Публичный сервер требует отдельной
-[[эксплуатационной приёмки|Operations-and-Recovery]].
+[эксплуатационной приёмки](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery).
 
 ## Что проверено
 
@@ -70,7 +70,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\Setup.ps1
 
 Параметры `-SkipInfrastructure` и `-SkipFrontend` предназначены для уже
 подготовленных сервисов/сборки. Они не создают замену пропущенным компонентам.
-Для опциональных AWS/GCP SDK см. [[Конфигурация|Configuration-and-Secrets]].
+Для опциональных AWS/GCP SDK см. [Конфигурация](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets).
 
 ## 3. Запуск отдельных процессов
 
@@ -94,7 +94,7 @@ Invoke-RestMethod http://127.0.0.1:8010/ready/
 ```
 
 Откройте `http://127.0.0.1:8010/console/` и войдите Django-пользователем.
-[[Экран triage|Triage-Guide]] расположен по `/console/triage/` после включения
+[Экран triage](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide) расположен по `/console/triage/` после включения
 демонстрации и подготовки workflow. `http://127.0.0.1:11436/v1` — API Ollama,
 а не страница интерфейса; ответ 404 на его корневой путь не означает сбой модели.
 
@@ -117,7 +117,7 @@ docker compose --env-file .env -f deploy/windows/compose.yaml exec -T ollama oll
 ```
 
 Для вымышленных заявок задайте в локальном `.env` `DEMO_TRIAGE_ENABLED=true`,
-перезапустите web/worker и следуйте [[Triage Guide|Triage-Guide]] с endpoint
+перезапустите web/worker и следуйте [Triage Guide](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide) с endpoint
 `http://127.0.0.1:11436/v1`. Используйте фактическое имя оператора и обязательный
 structured-output probe. Модель `7b` может не поместиться в доступную память.
 

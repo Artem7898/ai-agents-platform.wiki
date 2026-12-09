@@ -72,7 +72,7 @@ uv run --frozen --all-extras python scripts/wheel_smoke.py
 4. Читает реальный lease, ждёт его истечения и запускает замену для того же `run_id`.
 5. Проверяет вторую обработку той же команды, исходную квитанцию и одну строку назначения.
 
-DB-статусы/lease вручную не редактируются. В отдельном V1 отрицательном случае destination rows равны нулю. С базовой demo-конфигурацией из [[triage|Triage-Guide]] создайте отдельный V1 scenario. Proof запускает собственный временный HTTP sink; уже созданный V2-файл не подходит:
+DB-статусы/lease вручную не редактируются. В отдельном V1 отрицательном случае destination rows равны нулю. С базовой demo-конфигурацией из [triage](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide) создайте отдельный V1 scenario. Proof запускает собственный временный HTTP sink; уже созданный V2-файл не подходит:
 
 ```bash
 set -euo pipefail
@@ -142,4 +142,4 @@ PY
 
 ## Что остаётся внешней приёмкой
 
-Настоящий helpdesk/email, качество конкретных весов, клиентская выборка, экономия времени оператора, TLS/MFA, Redis connectivity, шифрование и backup restore/RPO/RTO не подтверждаются этим пакетом. Продолжение — в [[границах реализации|Roadmap-and-Limitations]] и [[эксплуатации|Operations-and-Recovery]].
+Настоящий helpdesk/email, качество конкретных весов, клиентская выборка, экономия времени оператора, TLS/MFA, Redis connectivity, шифрование и backup restore/RPO/RTO не подтверждаются этим пакетом. Продолжение — в [границах реализации](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations) и [эксплуатации](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery).

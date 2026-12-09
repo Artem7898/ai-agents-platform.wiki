@@ -2,7 +2,7 @@
 
 Workflow задаётся ациклическим графом и проверяется Pydantic до исполнения. Запуск хранит снимок определения, входные данные и промежуточное состояние. Изменение исходного workflow не подменяет снимок уже созданного запуска.
 
-Эта страница описывает реализацию коммита [`ff181cf`](https://github.com/Artem7898/ai-agents-platform/tree/ff181cf1ea900f51a93cc7a115f04151a128d160). HTTP-команды приведены в [[Справочнике API|API-Reference]], готовый бизнес-сценарий — в [[Руководстве triage|Triage-Guide]].
+Эта страница описывает реализацию коммита [`ff181cf`](https://github.com/Artem7898/ai-agents-platform/tree/ff181cf1ea900f51a93cc7a115f04151a128d160). HTTP-команды приведены в [Справочнике API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference), готовый бизнес-сценарий — в [Руководстве triage](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide).
 
 ## Виды узлов
 
@@ -53,7 +53,7 @@ Workflow задаётся ациклическим графом и провер�
 
 Исполнитель запрашивает структурированный формат, проверяет ответ и допускает ограниченное число исправлений. Поддержку JSON schema конкретной моделью и API нужно проверять отдельным probe; название OpenAI-compatible endpoint само по себе её не доказывает.
 
-Источник: [реестр результатов](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/workflows/output_schemas.py). Настройка моделей: [[LLM runtime и GGUF|LLM-Runtimes-and-GGUF]].
+Источник: [реестр результатов](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/workflows/output_schemas.py). Настройка моделей: [LLM runtime и GGUF](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF).
 
 ## Лимиты исполнения
 
@@ -135,4 +135,4 @@ Outbox обеспечивает обработку с возможным пов�
 
 Источник: [исполнитель](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/executor.py), [outbox и fencing](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/outbox.py), [checkpoint persistence](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/persistence.py).
 
-Практическая проверка: [[Эксплуатация и восстановление|Operations-and-Recovery]], [[Тесты и доказательства|Testing-and-Evidence]], [[Интеграции|Integrations]].
+Практическая проверка: [Эксплуатация и восстановление](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery), [Тесты и доказательства](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence), [Интеграции](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations).

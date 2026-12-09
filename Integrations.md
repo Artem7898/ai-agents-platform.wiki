@@ -12,7 +12,7 @@
 KNOWLEDGE_BASE_PROFILES={"17":{"endpoint":"https://search.example.org/v1/search","secret_ref":"knowledge-customer17-read","authorization_contract":"owner_only_v1","max_response_bytes":262144,"max_fragments":20,"timeout_seconds":15}}
 ```
 
-Ключ должен давать только чтение нужной области. Он разрешается через [[Управление секретами|Configuration-and-Secrets]] и отличается от ключей подписания webhook и записи в приёмник. Профиль принимает HTTPS; HTTP допустим только для явного loopback-адреса локальной проверки. Редиректы и неявные proxy из окружения не используются.
+Ключ должен давать только чтение нужной области. Он разрешается через [Управление секретами](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets) и отличается от ключей подписания webhook и записи в приёмник. Профиль принимает HTTPS; HTTP допустим только для явного loopback-адреса локальной проверки. Редиректы и неявные proxy из окружения не используются.
 
 Запрос к провайдеру — `POST` с телом:
 
@@ -111,4 +111,4 @@ uv run --frozen python manage.py local_helpdesk_source disable-source --owner "$
 - [Локальный helpdesk и пример HMAC-клиента](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/local-helpdesk-contract.md), [ограничения источника](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/helpdesk/access.py).
 - [Внешние операции](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/side-effects.md).
 
-Далее: [[Рабочий сценарий triage|Triage-Guide]], [[Восстановление|Operations-and-Recovery]], [[Тестирование и доказательства|Testing-and-Evidence]], [[Безопасность и данные|Security-and-Data]].
+Далее: [Рабочий сценарий triage](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide), [Восстановление](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery), [Тестирование и доказательства](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence), [Безопасность и данные](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data).

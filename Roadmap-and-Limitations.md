@@ -47,7 +47,7 @@ Wiki. Наличие точки расширения не означает на�
 
 Для следующего этапа нужны согласованные обезличенные данные, отдельные tuning и
 held-out треды, разметка, зафиксированные model digest/prompt/schema и реальные
-тайминги операторов. Используйте [[оценщик|Triage-Guide]] и публикуйте поддержку
+тайминги операторов. Используйте [оценщик](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide) и публикуйте поддержку
 категорий, ошибки по языкам, эскалации, все повторы и неизвестные расходы.
 
 ### 2. Гарантии внешнего эффекта зависят от настоящего поставщика
@@ -59,7 +59,7 @@ held-out треды, разметка, зафиксированные model dige
 Перед реальным адаптером нужно выбрать поставщика, проверить подпись webhook,
 account/resource/version binding, область и срок его idempotency key, получить
 квитанцию и проверить число доставок снаружи PostgreSQL приложения. Пока
-пользователь выбрал локальный контракт. См. [[Интеграции|Integrations]].
+пользователь выбрал локальный контракт. См. [Интеграции](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations).
 
 ### 3. Готовность к эксплуатации нельзя установить одним CI
 
@@ -68,7 +68,7 @@ CI не настраивает TLS, доверенный прокси, MFA, priv
 шифрование, сроки хранения и восстановление backups. Он также не измеряет
 throughput, latency, RPO/RTO или бизнес-SLA.
 
-Нужны [[эксплуатационные проверки|Operations-and-Recovery]], роли с минимальными
+Нужны [эксплуатационные проверки](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery), роли с минимальными
 правами, согласованный доступ к данным, отключение записи, restore drill и
 контролируемое возвращение к ручному режиму. Для Windows дополнительно требуется
 ручная приёмка Docker Desktop и локальной модели.
@@ -93,4 +93,4 @@ throughput, latency, RPO/RTO или бизнес-SLA.
 
 - [Аудит безопасности и матрица реализации](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/audits/security-roadmap-2026-12-09.md).
 - [Аудит Recovery Safety / Evidence / UX](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/audits/recovery-evidence-ux.md).
-- [[Тестирование и доказательства|Testing-and-Evidence]].
+- [Тестирование и доказательства](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence).

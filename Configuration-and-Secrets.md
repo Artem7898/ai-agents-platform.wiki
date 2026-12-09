@@ -11,7 +11,7 @@ Web и worker должны использовать одну версию при
 | `config.settings.test` | Тесты; `DATABASE_URL` выбирает отдельную PostgreSQL. |
 | `config.settings.prod` | Production-настройки с отказом при небезопасной обязательной конфигурации. |
 
-Для параллельных workers и проверки блокировок нужна PostgreSQL. SQLite не подтверждает гарантии конкурентного исполнения. Начните с [[Установки Linux|Quick-Start-Linux]] или [[Windows 11|Installation-Windows-11]].
+Для параллельных workers и проверки блокировок нужна PostgreSQL. SQLite не подтверждает гарантии конкурентного исполнения. Начните с [Установки Linux](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux) или [Windows 11](https://github.com/Artem7898/ai-agents-platform/wiki/Installation-Windows-11).
 
 ## Основные переменные
 
@@ -28,7 +28,7 @@ Web и worker должны использовать одну версию при
 | `OUTBOX_LEASE_SECONDS` | `600` | Срок lease команды, допустимо 3–86400 секунд. |
 | `OUTBOX_MAX_ATTEMPTS` | `3` | Максимум попыток команды, диапазон 1–100. |
 
-`prod` включает secure cookies, HTTPS redirect по настройке, HSTS и защитные заголовки. Это не создаёт TLS, MFA, частную сеть, backup или Redis. Фактическая проверка стенда описана в [[Эксплуатации|Operations-and-Recovery]]. `security.W021` о HSTS preload требует решения для конкретного домена.
+`prod` включает secure cookies, HTTPS redirect по настройке, HSTS и защитные заголовки. Это не создаёт TLS, MFA, частную сеть, backup или Redis. Фактическая проверка стенда описана в [Эксплуатации](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery). `security.W021` о HSTS preload требует решения для конкретного домена.
 
 ## Лимиты и отключённые функции
 
@@ -45,7 +45,7 @@ Web и worker должны использовать одну версию при
 | `SIDE_EFFECTS_POLICY` | `strict` | Отсутствие квитанции не разрешает повтор. |
 | `KNOWLEDGE_BASE_PROFILES` | `{}` | Явные профили поиска по владельцу. Старый общий URL не разрешает поиск. |
 
-Сервисные лимиты запуска, LLM-квоты и оплаченные периоды — разные механизмы. См. [[Квоты и биллинг|Billing-and-Quotas]]. После изменения `.env` согласованно перезапустите затронутые web/worker процессы.
+Сервисные лимиты запуска, LLM-квоты и оплаченные периоды — разные механизмы. См. [Квоты и биллинг](https://github.com/Artem7898/ai-agents-platform/wiki/Billing-and-Quotas). После изменения `.env` согласованно перезапустите затронутые web/worker процессы.
 
 ## Alias вместо ключа в БД
 
@@ -99,4 +99,4 @@ uv sync --frozen --extra aws --extra gcp
 - [Production validation](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/config/settings/prod.py).
 - [Backend contracts, IAM и процедура ротации](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/secret-manager.md).
 
-Далее: [[LLM и GGUF|LLM-Runtimes-and-GGUF]] · [[Интеграции|Integrations]] · [[Безопасность и данные|Security-and-Data]].
+Далее: [LLM и GGUF](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF) · [Интеграции](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations) · [Безопасность и данные](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data).

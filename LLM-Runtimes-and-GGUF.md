@@ -18,7 +18,7 @@
 | `enabled` | Live допуск последующих вызовов. |
 | `revision` | Версия конфигурации, увеличивается сервером. |
 
-Default allowlist содержит только `https://api.openai.com/v1`. Cloud-профили требуют HTTPS и alias; HTTP допустим только для явно разрешённого Ollama. Credentials в URL, query/fragment и redirects не разрешаются. См. [[Конфигурацию|Configuration-and-Secrets]].
+Default allowlist содержит только `https://api.openai.com/v1`. Cloud-профили требуют HTTPS и alias; HTTP допустим только для явно разрешённого Ollama. Credentials в URL, query/fragment и redirects не разрешаются. См. [Конфигурацию](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets).
 
 ## Пример локального Ollama
 
@@ -44,7 +44,7 @@ Default allowlist содержит только `https://api.openai.com/v1`. Clo
 
 Без `owner` runtime принадлежит staff-создателю. Для другого существующего владельца добавьте его фактический числовой ID. Назначьте возвращённый `id` через `PATCH /api/v1/agents/{agent_id}/` с `runtime_id` и установите `model_name` из `allowed_models`. Все UUID берутся из ответов API, не из примеров.
 
-Этот пример сознательно не объявляет модель проверенной. Для готового triage используйте [[его seed/probe|Triage-Guide]], который проверяет требуемую JSON-схему до допуска runtime.
+Этот пример сознательно не объявляет модель проверенной. Для готового triage используйте [его seed/probe](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide), который проверяет требуемую JSON-схему до допуска runtime.
 
 ## Возможности проверяются отдельно
 
@@ -107,4 +107,4 @@ llama.cpp читает принятые API-ключи при старте. Дл
 - [Live endpoint policy](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runtimes/policies.py).
 - [Snapshot и права runtime](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/llm-runtimes.md).
 
-Связанные разделы: [[Секреты|Configuration-and-Secrets]] · [[Квоты и биллинг|Billing-and-Quotas]] · [[Ограничения|Roadmap-and-Limitations]].
+Связанные разделы: [Секреты](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets) · [Квоты и биллинг](https://github.com/Artem7898/ai-agents-platform/wiki/Billing-and-Quotas) · [Ограничения](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations).

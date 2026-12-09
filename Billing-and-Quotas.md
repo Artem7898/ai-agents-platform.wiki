@@ -129,4 +129,4 @@ uv run --frozen python manage.py billing_close_periods --limit 100
 
 Внутренний счёт не является фискальным чеком или выпиской процессора. Следующий этап требует merchant/customer binding, verified callbacks, исходящей идемпотентности, сверки неопределённых платежей, возвратов, налоговых документов и политики взыскания. Срок хранения финансовых записей и защищённый экспорт настраиваются отдельно.
 
-См. [[Конфигурация|Configuration-and-Secrets]], [[LLM runtimes|LLM-Runtimes-and-GGUF]], [[API|API-Reference]], [[Восстановление|Operations-and-Recovery]], [[Оставшиеся этапы|Roadmap-and-Limitations]].
+См. [Конфигурация](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets), [LLM runtimes](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF), [API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference), [Восстановление](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery), [Оставшиеся этапы](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations).

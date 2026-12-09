@@ -2,7 +2,7 @@
 
 Этот сценарий запускает PostgreSQL в отдельном Docker Compose, а web и worker —
 в Python-окружении рабочей копии. Он предназначен для локальной разработки и
-вымышленных данных. Настройка production описана в [[Эксплуатации|Operations-and-Recovery]].
+вымышленных данных. Настройка production описана в [Эксплуатации](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery).
 
 ## Требования
 
@@ -33,7 +33,7 @@ npm --prefix frontend run build
 
 Существующий `.env` сохраняется. До продолжения проверьте, к какой среде он
 относится. Для AWS/GCP Secret Manager установите соответствующие extras по
-[[инструкции конфигурации|Configuration-and-Secrets]]. Для обычного локального
+[инструкции конфигурации](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets). Для обычного локального
 запуска они не обязательны.
 
 ## 2. Изолированный PostgreSQL
@@ -53,7 +53,7 @@ uv run --frozen python manage.py createsuperuser
 ```
 
 Пароль в этом примере — публичная локальная настройка Compose; для сервера
-нужны отдельные credentials и [[раздельные права БД|Security-and-Data]].
+нужны отдельные credentials и [раздельные права БД](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data).
 Запомните фактическое имя созданного Django-пользователя. Доступ к консоли
 выполняется по его имени и паролю.
 
@@ -123,7 +123,7 @@ PY
 `{"enabled":true}`. На странице Runs / Traces проверьте завершённый запуск,
 результат условия и события. Это проверяет путь web → БД → worker без LLM,
 облачных платежей или внешней записи. Дальше используйте
-[[сценарий классификации|Triage-Guide]] или [[Token API|API-Reference]].
+[сценарий классификации](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide) или [Token API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference).
 
 ## Порты и остановка
 
@@ -137,7 +137,7 @@ PY
 порт и согласуйте его со строкой подключения; не завершайте неизвестные процессы.
 Для текущего web можно выбрать `--port 8011`. Остановите свой web/worker через
 Ctrl+C; инфраструктуру — `docker compose -f deploy/triage/compose.yaml stop`.
-Volumes сохраняются. Подробности — [[Диагностика|Troubleshooting]].
+Volumes сохраняются. Подробности — [Диагностика](https://github.com/Artem7898/ai-agents-platform/wiki/Troubleshooting).
 
 ## Исходники
 

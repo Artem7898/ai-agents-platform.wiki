@@ -27,7 +27,7 @@ export API_TOKEN
 export API_BASE_URL='http://127.0.0.1:8010'
 ```
 
-`drf_create_token` выводит чувствительный ключ: не публикуйте вывод терминала. Укажите в `API_BASE_URL` фактический адрес web, а не порт Ollama. Команда не создаёт пользователя; создание и запуск окружения описаны в [[Быстром старте|Quick-Start-Linux]].
+`drf_create_token` выводит чувствительный ключ: не публикуйте вывод терминала. Укажите в `API_BASE_URL` фактический адрес web, а не порт Ollama. Команда не создаёт пользователя; создание и запуск окружения описаны в [Быстром старте](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux).
 
 Источник: [token authentication](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/auth.py), [область доступа DRF](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/drf/viewsets.py).
 
@@ -48,7 +48,7 @@ export API_BASE_URL='http://127.0.0.1:8010'
 | `billing-periods/`, `billing-invoices/`, `billing-payments/` | Периоды, счета и платежные записи |
 | `external-operations/` | Отдельный API внешних действий и review |
 
-У финансовых и административных ресурсов действуют собственные права на чтение и изменение: наличие строки в таблице не означает общий CRUD для каждого пользователя. Подробности — [[Billing и квоты|Billing-and-Quotas]] и [[Интеграции|Integrations]].
+У финансовых и административных ресурсов действуют собственные права на чтение и изменение: наличие строки в таблице не означает общий CRUD для каждого пользователя. Подробности — [Billing и квоты](https://github.com/Artem7898/ai-agents-platform/wiki/Billing-and-Quotas) и [Интеграции](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations).
 
 UUID, владелец и timestamps определений выдаются сервером. Ссылки на агентов проверяются в области владельца workflow. Удаление используемого определения может вернуть `409` из-за защищённых зависимостей.
 

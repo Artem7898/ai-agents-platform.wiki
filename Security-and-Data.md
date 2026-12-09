@@ -2,7 +2,7 @@
 
 Платформа сочетает аутентификацию, объектные проверки, ограничение выполнения и отдельные каналы хранения содержимого и диагностических metadata. Эти меры не устанавливают автоматически безопасность конкретного хостинга: TLS, MFA, сеть, ключи, backups и допуск клиентских данных проверяются на целевом стенде.
 
-Связанные разделы: [[конфигурация и секреты|Configuration-and-Secrets]], [[API|API-Reference]], [[эксплуатация|Operations-and-Recovery]] и [[проверенные результаты|Testing-and-Evidence]].
+Связанные разделы: [конфигурация и секреты](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets), [API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference), [эксплуатация](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery) и [проверенные результаты](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence).
 
 ## Идентичность и область доступа
 
@@ -30,7 +30,7 @@
 | `EXECUTION_RATE_LIMIT` | `60` | Принятые новые run за 60 секунд на владельца |
 | `EXECUTION_MAX_PENDING_RUNS` | `100` | Сумма `pending`, `running`, `waiting_human` владельца |
 
-Admission выполняется в транзакции создания run/outbox с PostgreSQL-блокировкой owner row: разные workflow одного клиента используют общий предел. Idempotent replay обрабатывается до нового admission. Лимиты принятых run не заменяют ingress-защиту от неаутентифицированного flood и отдельные [[LLM-квоты|Billing-and-Quotas]]. Для WSGI deadline чтения задаёт сервер.
+Admission выполняется в транзакции создания run/outbox с PostgreSQL-блокировкой owner row: разные workflow одного клиента используют общий предел. Idempotent replay обрабатывается до нового admission. Лимиты принятых run не заменяют ingress-защиту от неаутентифицированного flood и отдельные [LLM-квоты](https://github.com/Artem7898/ai-agents-platform/wiki/Billing-and-Quotas). Для WSGI deadline чтения задаёт сервер.
 
 Операторы могут отзывать инструменты через `TOOL_DISABLED_OWNER_IDS` / `TOOL_DISABLED_IDS`. Локальный helpdesk дополнительно имеет текущие source/write-флаги. Эти значения задаёт сервер; модель не выбирает их в аргументах.
 
@@ -117,4 +117,4 @@ uv run --frozen python manage.py check --deploy --settings=config.settings.prod
 
 Общий Redis нужен production login limits; runtime admission дополнительно использует PostgreSQL. `security.W021` о preload согласуется для конкретного домена, а не выключается ради чистого вывода. Изолированный успешный `check --deploy` не проверяет фактические TLS, Redis connection, MFA или RPO/RTO.
 
-Источники: [проверки полномочий инструментов](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/agents/tool_access.py), [admission](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/limits.py), [privacy/retention](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/core/privacy.py), [operational acceptance](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/security-operations.md). См. [[границы реализации|Roadmap-and-Limitations]].
+Источники: [проверки полномочий инструментов](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/agents/tool_access.py), [admission](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/limits.py), [privacy/retention](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/core/privacy.py), [operational acceptance](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/security-operations.md). См. [границы реализации](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations).
