@@ -4,6 +4,8 @@
 
 The platform separates reading external context, receiving inbound events, and writing to an external system. Server configuration determines addresses, access scopes, and secrets; the model cannot select an arbitrary endpoint. This release provides local helpdesk and email contracts. Connecting a real provider and establishing its guarantees remain a separate stage.
 
+The [AgentOps EN/RU video](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/presentations/agentops-guide-en-ru/agentops-demo-en-ru.mp4) covers model-provider connections and authorization options from 01:55. Provider responses in the recording are simulated. The fictional ticket completes with a receipt in the local receiver. [Video chapters](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/agentops-video-guide.md#chapters)
+
 ## Knowledge Base Search
 
 The `search_knowledge_base` tool accepts only `query` and `limit`. The server injects the owner, URL, secret alias, and authorization context. `KNOWLEDGE_BASE_SEARCH_URL` alone no longer authorizes search: a profile with an explicit `owner_only_v1` contract is required.
@@ -22,7 +24,7 @@ The provider receives a `POST` request with this body:
 {"contract_version":1,"owner_id":17,"q":"How can I change the address?","limit":5}
 ```
 
-A minimal successful response with `Content-Type: application/json`:
+The service must return HTTP `200` with `Content-Type: application/json` and an uncompressed body. A minimal response:
 
 ```json
 {
@@ -54,9 +56,9 @@ A fragment is untrusted data, not an agent instruction. Changing an external ACL
 
 The feature is disabled by default: `HELPDESK_LOCAL_ENABLED=false`. Before enabling it, apply migrations and update **all** web and worker processes to the same version: an old worker does not know the new source restrictions.
 
-An administrator creates the source: an existing active owner, an immutable name, a workflow, an HMAC secret alias, and a mode. An event cannot select the owner, workflow, provider, or tool. The owner account defines the client scope; a separate legal-organization model has not been introduced.
+An administrator creates the source: an existing active owner, an immutable name, a workflow, an HMAC secret alias, and a mode. An event cannot select the owner, workflow, provider, URL, or tool. The owner account defines the client scope; a separate legal-organization model has not been introduced.
 
-First prepare an observation workflow without write tools. This command prompts for actual values instead of using an invented UUID:
+Set `HELPDESK_LOCAL_ENABLED=true` and bind `helpdesk-local` to a server-side signing secret. Use a separate token for writes to the local receiver. Prepare an observation workflow without write tools, then supply its UUID:
 
 ```bash
 read -r -p "Active username: " HELPDESK_OWNER
@@ -66,7 +68,7 @@ uv run --frozen python manage.py local_helpdesk_source create \
   --secret-name helpdesk-local --mode observe --enable
 ```
 
-At this point, the server must resolve the `helpdesk-local` alias to a secret, and the feature flag must be enabled. The command returns the source ID and endpoint. `observe` allows scoped search; workflows and agents with write tools are rejected. LLM classification remains an operator-facing proposal.
+The command returns the source ID and endpoint. `observe` allows scoped search; workflows and agents with write tools are rejected. LLM classification remains an operator-facing proposal.
 
 A separate `confirmed` source uses `--mode confirmed --enable --enable-writes`, a narrow allowlist, and the triage V2 workflow. Search and the existing `save_ticket_classification` / `save_ticket_classification_v2` tools are allowed; the latter write to the local test sink. Before writing, the platform checks the saved typed operator decision, schema/classification, frozen workflow, original mode, and current source authorization. An HITL pause alone does not authorize a write; rejection and handoff to a human do not authorize it either.
 
@@ -84,9 +86,9 @@ Headers: `X-Local-Helpdesk-Timestamp` contains a Unix timestamp; `X-Local-Helpde
 | Same `event_id`, same content | `200`, original run/receipt, without a new run |
 | Same `event_id`, changed content | `409` |
 | Different `event_id` for an already accepted `(ticket_id, ticket_version)` | `409`; an unreserved alias is not treated as a replay |
-| New ticket version and new `event_id` | A separate run |
+| New ticket version and new `event_id` | A separate run if current policy admits it |
 
-Uniqueness includes the source: `(source, event_id)` and `(source, ticket_id, ticket_version)`. The hash uses the original typed content before minimization; a run stores allowed fields with limited email/phone masking. This masking is not full DLP. An observation run retains its original mode and does not gain write permission when the source is enabled for writes later.
+Uniqueness includes the source: `(source, event_id)` and `(source, ticket_id, ticket_version)`. The hash uses the original typed content before minimization; a run stores allowed fields with limited email/phone masking. Masking covers recognized patterns only. An observation run retains its original mode and gains no write permission from later source changes. Current access policy, including trial limits, applies when creating a run. A trial policy hold returns `409` with its policy code.
 
 Emergency controls check the current database state:
 
@@ -105,12 +107,14 @@ This layer is enabled separately: `SIDE_EFFECTS_ENABLED=false` by default. The o
 
 The `/console/side-effects/` screen and `/api/v1/external-operations/` API expose the user's own operations. Grant `side_effects.review_externaloperation` explicitly; staff does not automatically receive access to other owners' operations or decision rights. A decision includes `decision`, `reason`, and `expected_state_version`. A stale version returns `409`; retrying requires a fresh review and an explicit selection. The decision queues authorization, and the coordinator rechecks its grounds before network dispatch. Late acceptance evidence blocks a pending retry.
 
+A managed workspace operation must originate from an authorized workflow command. Its separate worker checks the original actor and current entitlement again before a new send. Selecting a shared workspace does not delegate external-operation review. Reconciliation and settlement for an operation already sent remain available after access expires. [Local SaaS and trial](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/local-saas.md)
+
 Application row counts do not prove the absence of an external duplicate. Evidence requires independent sink requests/receipts, the completeness of its journal, and crash chronology. Real email and helpdesk services are not connected; before a pilot, establish account/tenant binding, event signatures, idempotency retention, the meaning of acceptance/delivery, search scope, and reconciliation of `unknown` outcomes.
 
 ## Sources and Related Pages
 
-- [Search contract](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/knowledge-security.md), [implementation](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/agents/knowledge.py).
-- [Local helpdesk and HMAC client example](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/local-helpdesk-contract.md), [source restrictions](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/helpdesk/access.py).
-- [External operations](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/side-effects.md).
+- [Search contract](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/knowledge-security.md), [implementation](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/agents/knowledge.py).
+- [Local helpdesk and HMAC client example](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/local-helpdesk-contract.md), [source restrictions](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/helpdesk/access.py).
+- [External operations](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/side-effects.md).
 
 Next: [Triage Scenario](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide-EN), [Recovery](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery-EN), [Testing and Evidence](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence-EN), [Security and Data](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data-EN).

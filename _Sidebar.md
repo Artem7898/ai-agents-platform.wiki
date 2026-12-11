@@ -1,10 +1,10 @@
 ### AI Agents Platform
 
-[English](https://github.com/Artem7898/ai-agents-platform/wiki/Home-EN) · [Русский](https://github.com/Artem7898/ai-agents-platform/wiki/Home)
+[English](https://github.com/Artem7898/ai-agents-platform/wiki/Home) · [Русский](https://github.com/Artem7898/ai-agents-platform/wiki/Home-RU)
 
 ### English documentation
 
-[Home](https://github.com/Artem7898/ai-agents-platform/wiki/Home-EN)
+[Home](https://github.com/Artem7898/ai-agents-platform/wiki/Home) · [Platform capabilities](https://github.com/Artem7898/ai-agents-platform/wiki/Platform-Capabilities-EN)
 
 **Getting started**
 
@@ -35,7 +35,7 @@
 
 ### Документация на русском
 
-[Главная](https://github.com/Artem7898/ai-agents-platform/wiki/Home)
+[Главная](https://github.com/Artem7898/ai-agents-platform/wiki/Home-RU) · [Возможности платформы](https://github.com/Artem7898/ai-agents-platform/wiki/Platform-Capabilities)
 
 **Начало работы**
 
@@ -66,4 +66,4 @@
 
 [Исходный код](https://github.com/Artem7898/ai-agents-platform)
 
-[Issues](https://github.com/Artem7898/ai-agents-platform/issues)
+[General issues](https://github.com/Artem7898/ai-agents-platform/issues) · [Security policy](https://github.com/Artem7898/ai-agents-platform/blob/main/SECURITY.md)

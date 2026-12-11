@@ -2,22 +2,23 @@
 
 [Русский](https://github.com/Artem7898/ai-agents-platform/wiki/Billing-and-Quotas) | **English**
 
-The platform implements inference-attempt accounting, technical quotas, and a subscription core with capped paid overage. A payment provider has not been selected. Actual charges, hosted checkout, verified callbacks, recurring collection, taxes, and refunds are absent from this release.
+The platform implements inference-attempt accounting, technical quotas, an opt-in local workspace trial, and subscriptions with capped paid overage. A payment integration is still needed for actual charges, hosted checkout, verified callbacks, recurring collection, taxes, and refunds.
 
-## Four Independent Layers
+## Accounting and Access-Control Layers
 
 | Layer | What it limits or records |
 | --- | --- |
 | Run execution limits | Steps, tools, time, and token budget for a specific workflow |
 | `OwnerQuota` | Technical owner limits within a fixed time window |
 | `LLMInvocation` and `LLMRate` | Physical LLM attempts, measured tokens, and optional provider-cost estimates |
+| Managed local trial | Workspace access with frozen time, usage, concurrency, and platform-funded cost limits |
 | Subscription and invoices | A paid calendar period, included quantities, and a consented retail overage cap |
 
-A provider-cost estimate is not the subscription price, customer invoice, or cash balance. Disabling billing does not disable the existing usage ledger and technical quotas.
+Provider cost estimates, subscription prices and invoices are tracked separately. The usage ledger, technical quotas and managed workspace admission still apply when billing is disabled.
 
 ## Account for Every Attempt
 
-A workflow creates a record before the actual request, including transport retries and repairs of invalid structured/tool outputs. `logical_call` links attempts within a node; `attempt` distinguishes individual provider requests. A quota-rejected attempt is also visible but is not sent. Standalone `LLMService` calls without a workflow invocation context are not metered by this ledger.
+A workflow creates a record before each actual request, including transport retries, repairs of invalid structured or tool outputs, and permitted fallback attempts. `logical_call` links attempts within a node and `attempt` distinguishes individual provider requests. A quota-rejected attempt is recorded without dispatch. The ledger meters calls made with workflow invocation context. Standalone `LLMService` calls remain outside that context.
 
 The ledger stores identifiers, state, counters, and estimated cost; it does not store prompts, completions, tool arguments, API keys, or raw provider errors. Accounting ownership is frozen from the run's `billing_owner`: changing the workflow owner does not transfer historical records to another user.
 
@@ -61,6 +62,28 @@ If the operator has established that the request was never sent, use `{"not_sent
 
 `LLMRate` is an immutable Decimal rate version per million input/output tokens for a runtime and model, with an effective timestamp. Admission freezes the version. Without a rate, cost is `null`; without a reliable input/output split, cost is also unknown. Cached/reasoning/batch pricing and reconciliation with the provider's actual invoice require separate support.
 
+## Managed Local Trial
+
+The local rehearsal requires `DEBUG=true` and `LOCAL_SAAS_ENABLED=true`. A locally verified workspace owner starts one trial explicitly. The grant lasts exactly 14 × 24 hours in server UTC, and repeat start requests return the original grant. The grant freezes its dates and policy.
+
+| Setting | Default |
+| --- | --- |
+| `TRIAL_RUN_LIMIT` | 200 accepted runs |
+| `TRIAL_CALL_LIMIT` | 1,000 physical LLM attempts |
+| `TRIAL_TOKEN_LIMIT` | 200,000 tokens |
+| `TRIAL_MEMBER_LIMIT` | 3 active members |
+| `TRIAL_WORKFLOW_LIMIT` | 1 workflow definition |
+| `TRIAL_CONCURRENT_COMMAND_LIMIT` | 1 executing command |
+| `TRIAL_PLATFORM_COST_LIMIT_MINOR` | 500 USD minor units of platform-funded inference cost |
+
+Physical retries, repairs, and fallback use separate reservations. Unknown usage retains its hold until reconciliation. Platform-funded cloud attempts require a known USD rate. BYOK charges belong to the customer's provider account, while trial request/token limits and expiry still apply. Local Ollama attempts also count. The workflow limit applies to creation and preserves existing definitions.
+
+Managed admission applies even when `BILLING_ENABLED=false`, including workflows with tools and no LLM call. For an eligible workspace, a qualifying paid period in the configured mode takes precedence. Otherwise, the local grant supplies access while it remains valid. The trial creates no invoice, payment receipt, or `paid_at` value. Usage settlement remains tied to the original grant after expiry or after new work moves to an existing paid period.
+
+The worker checks live actor access and entitlement again before dispatch. After a policy refusal, use the explicit access-resume action for the same `waiting_access` run once access is restored. It keeps the checkpoint and operation IDs. A run waiting on a human decision does not occupy an executing command slot. Standalone managed test and catalog refresh requests are blocked until those attempts can be metered. Legacy provider routes retain their existing contract, and credential removal remains an owner-only operation.
+
+See [local onboarding, trial, and access controls](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/local-saas.md).
+
 ## Enable Subscriptions
 
 ```dotenv
@@ -68,7 +91,7 @@ BILLING_ENABLED=false
 BILLING_MODE=test
 ```
 
-Start with migrations and a complete test cycle: plan → subscription → invoice → verified payment attestation → usage → reconciliation → period closing. All web and worker processes use the same database, version, and mode. With `BILLING_ENABLED=true`, every new attempt requires a valid **paid** period for the frozen billing owner; staff does not bypass the owner's subscription.
+Start with migrations and a complete test cycle from plan creation to subscription, invoice, verified payment attestation, usage, reconciliation, and closing. All web and worker processes use the same database, version, and mode. With `BILLING_ENABLED=true`, legacy execution under subscription billing requires a valid **paid** period for the frozen billing owner, including for staff. Managed workspaces follow the entitlement rules above.
 
 A missing owner/period, blocked account, exhausted allowance, or prior debt prevents a new admission. With the flag disabled, start/renew returns `503 billing_disabled`; reading, plan configuration, cancellation, future cap changes, closing, and recording verified payments remain available. Disabling the feature does not delete reservations or debt.
 
@@ -127,7 +150,7 @@ uv run --frozen python manage.py billing_close_periods --limit 100
 
 ## Sources and Boundaries
 
-[Accounting and quotas](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/llm-usage.md), [subscriptions and API](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/subscriptions-billing.md), [billing entitlement](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/billing/entitlements.py).
+[Accounting and quotas](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/llm-usage.md), [subscriptions and API](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/subscriptions-billing.md), [billing entitlement](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/billing/entitlements.py), and [managed trial entitlement](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/trials/services.py).
 
 An internal invoice is not a fiscal receipt or processor statement. The next stage requires merchant/customer binding, verified callbacks, outbound idempotency, uncertain-payment reconciliation, refunds, tax documents, and a collection policy. Financial-record retention and protected exports must be configured separately.
 

@@ -4,7 +4,17 @@
 
 Triage is a ready-to-use scenario built on the shared workflow engine: a local model proposes a decision for a fictional ticket, an operator reviews it, and an authorized tool saves the confirmed result to a test HTTP receiver. The model's category alone does not authorize a write.
 
-This page describes the implementation at the verified `main` revision listed on the [home page](https://github.com/Artem7898/ai-agents-platform/wiki/Home-EN). To set up the environment, follow the [Linux](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux-EN) or [Windows 11](https://github.com/Artem7898/ai-agents-platform/wiki/Installation-Windows-11-EN) guide.
+This page describes the implementation at the verified `main` revision listed on the [home page](https://github.com/Artem7898/ai-agents-platform/wiki/Home). To set up the environment, follow the [Linux](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux-EN) or [Windows 11](https://github.com/Artem7898/ai-agents-platform/wiki/Installation-Windows-11-EN) guide.
+
+## AgentOps Video with EN/RU Subtitles
+
+[![AgentOps walkthrough with English and Russian subtitles](https://raw.githubusercontent.com/Artem7898/ai-agents-platform/main/docs/presentations/agentops-guide-en-ru/preview.jpg)](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/presentations/agentops-guide-en-ru/agentops-demo-en-ru.mp4)
+
+[Open MP4 (9:34)](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/presentations/agentops-guide-en-ru/agentops-demo-en-ru.mp4) · [Video chapters](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/agentops-video-guide.md#chapters)
+
+The recording covers local registration, the trial, provider and agent setup, workflow limits, and processing a fictional ticket. It first uses a managed customer workspace and later a separate legacy administrator account. The UI, PostgreSQL, worker, and local receiver process the ticket. The operator corrects the simulated recommendation from `Acceso` to `Facturación`, and the run completes with one local receipt.
+
+The recording has no audio. English subtitles are selected by default. Open the MP4 in a player that supports embedded tracks to switch to Russian. Model replies, connection diagnostics, and usage are simulated. Real models, cloud calls, external authorization, email, and payments were outside the recording's scope. The worker crash scenario is documented separately under “Saving and Recovery.”
 
 ## Scenario and Categories
 
@@ -45,7 +55,7 @@ docker compose -f deploy/triage/compose.yaml exec -T ollama ollama pull qwen2.5:
 
 `qwen2.5:3b` is an example candidate. RAM requirements depend on quantization and context size; successfully downloading weights does not establish that the model fits in available memory. If Ollama reports `model requires more system memory`, select a smaller model or allocate more memory. Repeating `pull` for the same model does not address this cause.
 
-Configure a shared, protected `.env` using the [configuration example](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/deploy/triage/.env.example), preserving the existing file and access to the intended database:
+Configure a shared, protected `.env` using the [configuration example](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/deploy/triage/.env.example), preserving the existing file and access to the intended database:
 
 | Setting | Value for an Isolated Demo |
 | --- | --- |
@@ -89,7 +99,7 @@ printf 'Created run: %s\n' "$TRIAGE_RUN_ID"
 
 `start` processes only the new run until `waiting_human` and does not approve it automatically. Use the UUID from the result rather than the literal text `RUN_UUID`. If seeding fails, do not proceed to the next step.
 
-Start web in another terminal using the same `.env`:
+Build the console assets using the setup guide for your platform. Then start web in another terminal using the same `.env`:
 
 ```bash
 uv run --frozen uvicorn config.asgi:application --host 127.0.0.1 --port 8010
@@ -118,7 +128,7 @@ A separate internal owner-only path preserves strict rejection with `approved=fa
 
 ## Queue and Team Access
 
-The queue contains only runs awaiting a decision; completed runs appear in history. The signed cursor is bound to the user and scope. It provides stable pagination for an unchanged result set, rather than a snapshot of the entire queue's state.
+The queue contains only runs awaiting decisions and is ordered by their latest recorded transition to `waiting_human`, then by UUID. Older runs without that event use `created_at`. Finished runs appear in history. A signed cursor is tied to the user and scope. For an unchanged result set, pages neither skip nor repeat records. Access is rechecked on every page.
 
 An owner sees their own triage runs. Another operator needs active team membership and an active assignment for the specific run; `is_staff` alone does not grant triage access. Delegation does not expose workflow/runtime configuration or billing.
 
@@ -136,7 +146,7 @@ uv run --frozen python manage.py triage_access assign \
   --run-id "$TRIAGE_RUN_ID" --user "$TRIAGE_TEAM_OPERATOR"
 ```
 
-To revoke access, run `triage_access revoke` with the same `--owner`, `--team`, and `--user`. An assignment without `--user` is available to active members of the specified team. The full [queue guide](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/triage-operator-queue.md) describes scope and decision conflicts.
+To revoke access, run `triage_access revoke` with the same `--owner`, `--team`, and `--user`. An assignment without `--user` is available to active members of the specified team. The full [queue guide](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/triage-operator-queue.md) describes scope and decision conflicts.
 
 A decision records the actor, run/command/assignment IDs, and input hash in the same transaction as its command. The worker rechecks authorization and the exact input. A command revoked before processing does not resume the run. After revocation, a new explicit decision and a new command key are required.
 
@@ -144,10 +154,10 @@ A decision records the actor, run/command/assignment IDs, and input hash in the 
 
 The saving adapter checks the frozen graph, model result, and stored approval; a caller-supplied `true` alone cannot replace these checks. The operation key `<run_id>:save_ticket:tool` comes from server context. The receiver atomically stores the first receipt; a repeat with the same content returns that receipt, while a changed payload is rejected.
 
-The full V1 `triage_demo proof` is a separate Linux/WSL scenario using PostgreSQL, a real SIGKILL of its own worker, and a wait for lease expiry. It does not create a new run after the crash. This legacy command does not establish V2 recovery; see [testing and evidence](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence-EN).
+The `triage_demo proof` command verifies V1 recovery separately from the video and the V2 run above. It requires Linux/WSL, PostgreSQL, `OUTBOX_LEASE_SECONDS=15`, and a database without a shared worker competing for its commands. The receiver commits the receipt before the supervisor sends `SIGKILL` to its own worker. After the actual lease expires, a replacement worker reclaims the original command for the same run. The receiver returns the first receipt and retains one row. Seed a separate V1 scenario for `proof`. The `--mock-provider` check assesses protocol handling and recovery. Evaluating model weights requires a separate run with a real model. [V1 proof steps](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/triage-demo.md#repeatable-proof) · [Testing and evidence](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence-EN)
 
 ## Model Quality
 
 `evaluate_triage` evaluates supplied predictions against separate labels; it does not call an LLM. The 12 synthetic ES/EN/RU examples test the evaluator, rather than establishing a real model's macro-F1 or operator time savings. A pilot needs approved de-identified data, independent threads, the exact weights digest, prompt/schema fingerprints, and actual paired timing measurements.
 
-Sources: [scenario](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/triage/scenario.py), [schemas](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/triage/schemas.py), and [saving tool](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/triage/tools.py). See also [integrations](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations-EN) and [limitations](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations-EN).
+Sources: [scenario](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/triage/scenario.py), [schemas](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/triage/schemas.py), and [saving tool](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/triage/tools.py). See also [integrations](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations-EN) and [limitations](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations-EN).

@@ -4,7 +4,7 @@
 
 Workflow задаётся ациклическим графом и проверяется Pydantic до исполнения. Запуск хранит снимок определения, входные данные и промежуточное состояние. Изменение исходного workflow не подменяет снимок уже созданного запуска.
 
-Эта страница описывает реализацию коммита [`ff181cf`](https://github.com/Artem7898/ai-agents-platform/tree/ff181cf1ea900f51a93cc7a115f04151a128d160). HTTP-команды приведены в [Справочнике API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference), готовый бизнес-сценарий — в [Руководстве triage](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide).
+Страница описывает реализацию коммита [`7b75451`](https://github.com/Artem7898/ai-agents-platform/tree/7b7545196d1ec2823e6872d01e84a5ecaba7010d). HTTP-команды приведены в [Справочнике API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference). Пример рабочего сценария описан в [Руководстве triage](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide), текущий объём функций — в разделе [Возможности платформы](https://github.com/Artem7898/ai-agents-platform/wiki/Platform-Capabilities).
 
 ## Виды узлов
 
@@ -45,7 +45,7 @@ Workflow задаётся ациклическим графом и провер�
 
 `condition` читает путь из словарей и списков контекста, без выполнения Python или обхода атрибутов. Операторы: `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `not_in`, `truthy`, `falsy`, `exists`. Для `in`/`not_in` нужен список. Отсутствующий путь даёт false, кроме специальной проверки `exists`.
 
-Источник: [схемы графа](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/workflows/schemas.py), [валидация API](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/drf/viewsets.py).
+Источник: [схемы графа](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/workflows/schemas.py), [валидация API](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/api/drf/viewsets.py).
 
 ## Версионированный результат
 
@@ -55,7 +55,7 @@ Workflow задаётся ациклическим графом и провер�
 
 Исполнитель запрашивает структурированный формат, проверяет ответ и допускает ограниченное число исправлений. Поддержку JSON schema конкретной моделью и API нужно проверять отдельным probe; название OpenAI-compatible endpoint само по себе её не доказывает.
 
-Источник: [реестр результатов](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/workflows/output_schemas.py). Настройка моделей: [LLM runtime и GGUF](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF).
+Источник: [реестр результатов](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/workflows/output_schemas.py). Настройка моделей: [LLM runtime и GGUF](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF).
 
 ## Лимиты исполнения
 
@@ -70,7 +70,9 @@ Workflow задаётся ациклическим графом и провер�
 | `max_output_tokens` | 1024 | Запрашиваемый предел ответа модели |
 | `tool_timeout_seconds` | 30 | Timeout инструмента |
 
-Поля имеют серверные границы. Они дополняют квоты владельца и ограничения провайдера. Повторный LLM-вызов при исправлении результата — отдельная физическая попытка, которую следует учитывать при оценке потребления.
+Серверные лимиты действуют вместе с квотами владельца, правилами допуска рабочего пространства и ограничениями провайдера. Каждая фактическая попытка LLM учитывается отдельно, в том числе повторы транспортных запросов, исправления и вызовы резервной модели. Расход относится к runtime и модели, которым отправлен вызов.
+
+Владелец может явно разрешить до двух совместимых резервных пар runtime и модели. Новый запуск фиксирует этот маршрут. Отзыв доступа может заблокировать сохранённое направление. Переход возможен только при допустимом временном сбое после ограниченного числа повторов учитываемого вызова. Переход прекращается после первого фрагмента потока или появления в диалоге вызова либо результата инструмента. [Подключения и резервный маршрут](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/provider-connections-ru.md)
 
 ## Состояния запуска
 
@@ -80,10 +82,16 @@ stateDiagram-v2
     pending --> running: "Worker получил команду"
     pending --> cancelled: "Отмена до исполнения"
     pending --> failed: "Команда не может быть обработана"
+    pending --> waiting_access: "Допуск отозван до обработки"
     running --> waiting_human: "Требуется решение оператора"
     waiting_human --> running: "Разрешённая resume-команда исполнена"
     waiting_human --> cancelled: "Отмена"
     waiting_human --> failed: "Ошибка обработки продолжения"
+    waiting_human --> waiting_access: "Продолжение приостановлено при проверке доступа"
+    running --> waiting_access: "Политика запрещает дальнейшее исполнение"
+    waiting_access --> pending: "Исполнение поставлено в очередь после восстановления доступа"
+    waiting_access --> waiting_human: "Команда продолжения после решения человека снова в очереди"
+    waiting_access --> cancelled: "Разрешённая отмена"
     running --> completed: "Исполнение завершено"
     running --> failed: "Ошибка или исчерпанный лимит"
     running --> cancelled: "Обработан запрос отмены"
@@ -92,11 +100,11 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-`pending`, `running`, `waiting_human`, `completed`, `failed`, `cancelled` — значения `WorkflowRun.status`. Ответ `resume` со статусом `queued` означает принятую команду и не добавляет седьмое состояние запуска.
+Диаграмма показывает семь значений `WorkflowRun.status`. Ответ `resume` со статусом `queued` означает, что команда продолжения после решения человека принята. Состояние исполнения возвращает сам запуск.
 
 ### Создание
 
-`execute` сохраняет snapshots workflow, агентов, runtime и схем результата, начальное событие и outbox-команду в одной транзакции. Для повторяемого HTTP-запроса используйте `Idempotency-Key`; повтор с изменённым входом не принимается.
+`execute` сохраняет снимки workflow, агентов, runtime и схем результата, начальное событие и outbox-команду в одной транзакции. Для управляемого запуска сохраняются также привязка к пространству и пользователь, поставивший команду. Для повторяемого HTTP-запроса используйте `Idempotency-Key`. Повтор с изменённым входом отклоняется.
 
 ### Подтверждение оператора
 
@@ -106,11 +114,17 @@ stateDiagram-v2
 
 Отзыв права после постановки команды может запретить её исполнение. Следующее решение должно быть отдельным разрешённым действием; повтор старого ключа не должен подменять решение новым.
 
+### Приостановка из-за доступа
+
+В локальном режиме SaaS worker при получении команды проверяет права поставившего её пользователя и текущий допуск пространства. Исполнитель повторяет проверки перед вызовами LLM и инструментов. Отказ по политике, например при истечении пробного периода или отзыве права, может перевести запуск в `waiting_access`. Контрольная точка и идентификаторы операций сохраняются.
+
+После восстановления доступа участник с правом продолжения может воспользоваться командой консоли (`POST /console/api/trial/runs/{run_id}/resume/`). Сервер проверяет текущий доступ и ставит новую команду для того же запуска. Для незавершённого решения человека действуют обычные правила подтверждения. [Правила пробного периода](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/local-saas-ru.md) · [Проверки worker](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/outbox.py)
+
 ### Отмена
 
-Для `pending` и `waiting_human` отмена фиксируется сразу; для `running` выставляется флаг кооперативной отмены. Завершённый или упавший запуск нельзя превратить в отменённый через эту команду. Уже принятое внешним сервисом действие отмена автоматически не откатывает.
+Для `pending`, `waiting_human` и `waiting_access` разрешённая отмена фиксируется сразу. Для `running` она выставляет флаг кооперативной отмены. Завершённый или упавший запуск нельзя превратить в отменённый через эту команду. Уже принятое внешним сервисом действие отмена автоматически не откатывает.
 
-Источник: [сервисы запуска и resume](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/services.py), [worker](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/management/commands/runworker.py).
+Источник: [сервисы запуска и resume](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/services.py), [worker](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/management/commands/runworker.py).
 
 ## Checkpoint и журнал
 
@@ -135,6 +149,6 @@ Outbox обеспечивает обработку с возможным пов�
 
 Статус outbox `completed` сообщает об окончании обработчика команды. Сам workflow при этом может иметь статус `failed`. При неопределённом результате внешнего действия нужна сверка с провайдером, а не автоматическое создание нового workflow.
 
-Источник: [исполнитель](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/executor.py), [outbox и fencing](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/outbox.py), [checkpoint persistence](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/persistence.py).
+Источник: [исполнитель](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/executor.py), [outbox и fencing](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/outbox.py), [checkpoint persistence](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/persistence.py).
 
 Практическая проверка: [Эксплуатация и восстановление](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery), [Тесты и доказательства](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence), [Интеграции](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations).

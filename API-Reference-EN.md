@@ -2,7 +2,7 @@
 
 [Русский](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference) | **English**
 
-The platform has two token APIs and a separate session API for the console. Paths and examples were checked against commit [`ff181cf`](https://github.com/Artem7898/ai-agents-platform/tree/ff181cf1ea900f51a93cc7a115f04151a128d160). The API does not allow direct writes to a run's status or checkpoint: execution is controlled through commands.
+The platform has two token APIs and a separate session API for the console. Submit execution commands and read the resulting state and events. The server manages run statuses and checkpoints. See [Platform Capabilities](https://github.com/Artem7898/ai-agents-platform/wiki/Platform-Capabilities-EN) for the scope of each feature.
 
 ## Authentication and Access Scope
 
@@ -31,7 +31,7 @@ export API_BASE_URL='http://127.0.0.1:8010'
 
 `drf_create_token` prints a sensitive key: do not publish the terminal output. Set `API_BASE_URL` to the actual web address, not the Ollama port. This command does not create a user; environment setup and startup are covered in the [Quick Start](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux-EN).
 
-Sources: [token authentication](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/auth.py), [DRF access scope](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/drf/viewsets.py).
+See [token authentication](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/auth.py) and [DRF access scope](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/drf/viewsets.py).
 
 ## API v1: Resources
 
@@ -43,8 +43,9 @@ The DRF paths below have a trailing `/`. Lists use limit/offset pagination with 
 | `workflows/`, `workflows/{id}/` | Graph definitions; the owner is assigned by the server |
 | `runs/`, `runs/{id}/` | Read-only runs; the UUID field here is named `id` |
 | `runtimes/` | Managed LLM runtimes; changes require administrative permissions |
+| `provider-connections/` | Owner-managed provider credentials, verified models and explicit fallback routes |
 | `output-schemas/` | Read-only server-side output schema catalog |
-| `llm-calls/` | LLM call accounting |
+| `llm-calls/` | Invocation ledger with optional `run_id` and `billing_period_id` filters |
 | `llm-quotas/`, `llm-quota-windows/`, `llm-rates/` | Quotas, windows, and usage rates |
 | `billing-plans/`, `billing-subscriptions/` | Plans and subscriptions |
 | `billing-periods/`, `billing-invoices/`, `billing-payments/` | Periods, invoices, and payment records |
@@ -54,7 +55,24 @@ Financial and administrative resources have their own read and write permissions
 
 Definition UUIDs, owners, and timestamps are assigned by the server. Agent references are checked within the workflow owner's scope. Deleting an in-use definition may return `409` because of protected dependencies.
 
-Source: [DRF router](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/drf/urls.py).
+Staff can reconcile a call with missing usage through `POST /api/v1/llm-calls/{id}/reconcile/` after verifying the provider record or establishing that the request was never sent. Missing usage keeps its reservation until it is resolved. [DRF routes](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/drf/urls.py) · [LLM usage and quotas](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/llm-usage.md)
+
+## Provider Connections
+
+Use `/api/v1/provider-connections/` with Token authentication or `/console/api/provider-connections/` with a session and CSRF for writes.
+
+| Method and suffix | Purpose |
+| --- | --- |
+| `GET providers/` | Read provider definitions and operator configuration status |
+| `GET`, `POST` on the collection | List owned connections or create a bring-your-own-key (BYOK) connection |
+| `GET`, `PATCH {id}/` | Inspect a connection or update its name, enabled state or explicit fallback |
+| `POST {id}/test/` | Probe a specific model and requested capabilities |
+| `POST {id}/sync-models/` | Refresh bounded catalog metadata |
+| `POST {id}/rotate-key/`, `POST {id}/revoke/` | Replace the stored credential and require re-verification, or remove it and disable the runtime |
+
+Start configured OpenRouter or Hugging Face account authorization with `POST /console/api/provider-connections/oauth/{provider}/start/` from a signed-in browser. The provider returns to `GET /console/api/provider-connections/oauth/{provider}/callback/`. These flows use session-bound PKCE. Token authentication cannot start them.
+
+Credential values are write-only. The operator's approved endpoints and live authorization apply when saving and executing connections. Model tests and catalog refreshes can make real provider requests. Standalone diagnostics for managed local workspaces remain blocked until metered admission is available. See [LLM Runtimes and GGUF](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF-EN) and the [provider API contract](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/provider-connections.md#api).
 
 ## API v2: Commands and Events
 
@@ -144,14 +162,26 @@ Events and context may contain input texts and work results. Apply the same acce
 | ASGI command read deadline exceeded | `408`; default is 10 seconds |
 | Run admission limit exceeded | `429`, `Retry-After: 60` |
 
-The defaults allow 60 new runs per owner in 60 seconds and 100 unfinished runs (`pending`, `running`, `waiting_human`). These limits are separate from DRF throttling and LLM quotas. Replaying an existing idempotent command does not count as a new run.
+The defaults allow 60 new runs per owner in 60 seconds and 100 unfinished runs (`pending`, `running`, `waiting_human`, `waiting_access`). These limits are separate from DRF throttling and LLM quotas. Replaying an existing idempotent command does not count as a new run.
 
 DRF, FastAPI, and console error formats differ. For example, changed data when reusing a key may produce `400` in v2 and `409` in the console. Do not assume that all adapters use the same JSON envelope.
 
 ## Browser API and Service Endpoints
 
-`GET /console/api/session/` returns session state and `csrf_token`. For writes, the browser sends the session cookie and `X-CSRFToken`; an API token does not need to be exposed to JavaScript. Console commands: `/console/api/execute/`, `/console/api/runs/{id}/resume/`, `cancel/`, `events/`. The triage queue and confirmation use specialized routes and permissions.
+`GET /console/api/session/` returns session state and `csrf_token`. For writes, the browser sends the session cookie and `X-CSRFToken`. The console uses `/console/api/execute/` and its own `/console/api/runs/{id}/resume/`, `cancel/` and `events/` routes. The triage queue and confirmation use specialized routes and permissions. Changing a password through the console revokes the previous API token.
+
+With `DEBUG=true` and `LOCAL_SAAS_ENABLED=true` in a local environment, the console exposes these additional routes under `/console/api/`.
+
+| Path | Purpose |
+| --- | --- |
+| `accounts/register/`, `accounts/verify/`, `accounts/verification/request/` | Local account registration and one-time verification |
+| `accounts/reset/request/`, `accounts/reset/confirm/` | Local password reset |
+| `accounts/invitations/`, `accounts/invitations/accept/` | Role-scoped workspace invitations |
+| `workspaces/`, `workspaces/{id}/`, `workspaces/{id}/members/` | Workspace administration within membership permissions |
+| `trial/`, `trial/start/`, `trial/runs/{id}/resume/` | Check or start local trial access and resume a held run after restoring access |
+
+`X-Workspace-ID` selects a workspace. The server still checks active membership, the requested action and the resource owner. Verification tokens travel through an encrypted local outbox in this rehearsal. See the [local onboarding route reference](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/local-saas.md#http-routes) for prerequisites, permissions and additional member, closure and export routes.
 
 `/health/` checks the process; `/ready/` checks database connectivity. With `DEBUG=true`, `/api/v2/docs`, `/api/v2/redoc`, and `/api/v2/openapi.json` are available; these pages are disabled in the production configuration.
 
-Sources: [FastAPI routes](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/fastapi/routers.py), [command limits](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/limits.py), [console routes](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/console/urls.py), [FastAPI documentation mode](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/fastapi/application.py).
+[FastAPI routes](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/fastapi/routers.py) · [Command limits](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/limits.py) · [Console routes](https://github.com/Artem7898/ai-agents-platform/blob/main/src/console/urls.py) · [FastAPI documentation mode](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/fastapi/application.py)

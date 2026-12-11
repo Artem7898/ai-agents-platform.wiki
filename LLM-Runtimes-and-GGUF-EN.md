@@ -22,6 +22,24 @@ The platform uses the official asynchronous `openai.AsyncOpenAI` SDK. The compat
 
 The default allowlist contains only `https://api.openai.com/v1`. Cloud profiles require HTTPS and an alias; HTTP is allowed only for explicitly approved Ollama endpoints. URL credentials, query/fragment components, and redirects are prohibited. See [Configuration](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets-EN).
 
+## Provider Connections and Verified Models
+
+In AgentOps, open **Model connections** at `/console/connections/`. Owners can add a connection with their own API key (BYOK), or authorize an account through a configured OpenRouter or Hugging Face flow. Each connection creates an owner-scoped runtime that an agent can select. Staff still manage server-configured runtimes. Agents without `runtime_id` use the global `OPENAI_API_KEY` and `OPENAI_BASE_URL` configuration.
+
+The operator approves every exact endpoint and configures a writable secret store. The default `LLM_CONNECTION_SECRET_BACKEND=disabled` blocks credential writes. Connection credentials stay in the selected backend. The encrypted file backend is for development only. OpenRouter and Hugging Face account authorization uses session-bound PKCE, configured callbacks and server-side credential storage. Other catalog entries use BYOK.
+
+Test the actual model before using its connection in a workflow. A basic probe verifies text completion and can incur provider charges. Tool and JSON Schema probes check those capabilities separately, and the tool probe does not execute the test tool. Verified models on the same connection share the intersection of their tested capabilities. Rotation requires another verification. Revoking a connection removes the platform's stored copy and stops subsequent execution. Revoke the original key with the provider to disable it in other clients.
+
+Catalog availability and metadata depend on the provider and account. If discovery is unavailable, enter the exact model ID and test it. Missing prices and capabilities stay unknown. Displayed prices are advisory and independent of configured rates and billing. Standalone probe and catalog requests remain blocked for managed local workspaces until metered authorization is available.
+
+[Provider setup and support matrix](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/provider-connections.md) · [Connection API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference-EN) · [Platform Capabilities](https://github.com/Artem7898/ai-agents-platform/wiki/Platform-Capabilities-EN)
+
+## Explicit Fallback
+
+When configuring a connection, the owner can consent to send inputs to up to two enabled, compatible runtime/model pairs they own, in priority order. A run keeps the route configured at creation. Changes apply to new runs, and live endpoint policy, access checks and revocation still govern each attempt.
+
+Fallback is available to metered workflow calls after bounded retries for eligible connection failures, timeouts, ordinary rate limits and transient server errors. Invalid credentials, provider balance failures, application quotas, validation and capability failures stop fallback. A stream cannot change target after its first chunk. A conversation with previous tool calls or results cannot switch targets. Every attempt records the actual target and needs a separate allowance in the remaining budget. Unknown usage retains its reservation. [Fallback contract](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/provider-connections.md#explicit-fallback)
+
 ## Local Ollama Example
 
 The model must already be installed and reachable from **the worker's network**. For a local process this may be `http://127.0.0.1:11435/v1`; inside Compose, `localhost` refers to the container itself, so a service hostname such as `http://ollama:11434/v1` is usually required.
@@ -60,9 +78,9 @@ This example does not certify the model. For the prepared triage scenario, use [
 | `temperature` | Including the agent's temperature in the wire request. |
 | `token_limit_parameter` | Defaults to `max_completion_tokens` for OpenAI and `max_tokens` for other profiles. |
 
-All boolean capabilities are disabled by default. A request requiring tools, structured output, or streaming stops before HTTP when its capability is disabled; there is no silent provider switch or replacement of JSON with plain text. `usage=true` does not establish a quota. Missing counters remain unknown/null.
+All boolean capabilities are disabled by default. Before dispatch, a request requiring tools, structured output or streaming must pass the target's capability checks. A requested structured result requires JSON Schema validation. `usage=true` declares reporting support. Quotas are configured separately, and missing counters remain unknown/null.
 
-Allowed tools are determined by the agent's `tool_ids` and current server authorization, not by a provider capability. A frozen run retains its original model, endpoint, and schema version. Disabling the live runtime, user, or agent permissions blocks subsequent requests; an already sent request cannot be recalled.
+The agent's `tool_ids` and current server authorization determine allowed tools. A run retains the model, endpoint and schema configuration snapshotted at creation, together with any explicitly selected fallback targets. Credentials are resolved at dispatch. Live runtime, user and agent access checks can block subsequent requests. The provider can still process a request that was already sent.
 
 ## What GGUF Means
 
@@ -105,8 +123,8 @@ llama.cpp reads accepted API keys at startup. For rotation with overlap, the ser
 
 ## Sources
 
-- [Runtime schema and capabilities](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runtimes/schemas.py).
-- [Live endpoint policy](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runtimes/policies.py).
-- [Runtime snapshots and permissions](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/llm-runtimes.md).
+- [Runtime schema and capabilities](https://github.com/Artem7898/ai-agents-platform/blob/main/src/runtimes/schemas.py).
+- [Live endpoint policy](https://github.com/Artem7898/ai-agents-platform/blob/main/src/runtimes/policies.py).
+- [Runtime snapshots and permissions](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/llm-runtimes.md).
 
 Related pages: [Secrets](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets-EN) · [Quotas and Billing](https://github.com/Artem7898/ai-agents-platform/wiki/Billing-and-Quotas-EN) · [Limitations](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations-EN).

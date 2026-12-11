@@ -6,6 +6,14 @@
 
 Связанные разделы: [конфигурация и секреты](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets), [API](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference), [эксплуатация](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery) и [проверенные результаты](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence).
 
+## Сообщить об уязвимости
+
+Отправьте приватное сообщение на русском или английском по контакту сопровождающего
+из [политики безопасности](https://github.com/Artem7898/ai-agents-platform/blob/main/SECURITY.md).
+Укажите коммит или digest образа, затронутый компонент, относящиеся к случаю
+настройки и краткое описание последствий. Пока согласуется публикация, сохраняйте
+детали в приватной переписке. Исключите учётные данные и данные клиентов.
+
 ## Идентичность и область доступа
 
 | Поверхность | Идентичность и граница |
@@ -16,6 +24,21 @@
 | Triage review | Владелец либо явное назначение и активное членство; staff shortcut отсутствует |
 | Management commands | Доверенный административный хост с доступом к БД; `--owner`/`--operator` не являются удалённой аутентификацией |
 | Локальный helpdesk ingress | Серверный source, HMAC исходных bytes, ограниченный возраст подписи; payload не выбирает owner, workflow или URL |
+
+Успешная смена пароля в консоли отзывает действующий API-токен аккаунта и делает
+остальные браузерные сеансы недействительными. Текущий сеанс сохраняется.
+Для дальнейшего доступа API-клиенту нужен новый токен. [Аутентификация консоли](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/console.md#sign-in-and-permissions)
+
+В явно включённом локальном пилоте новый пользователь создаётся неактивным
+и ожидает активации. Локальное подтверждение может активировать только
+подходящую ожидающую регистрацию. Снятие флага **Active** у действующего
+пользователя в Django Admin отзывает выданные локальные токены подтверждения
+и сброса пароля. Для отмены регистрации уже неактивного пользователя выберите
+**Disable selected users and revoke local account tokens** в списке пользователей.
+Старую неактивную учётную запись сначала проверьте и явно включите. Затем
+пользователь может войти и запросить новый токен подтверждения. Успешный
+локальный сброс пароля также отзывает существующие браузерные сеансы и API-токен.
+[Администрирование локальных аккаунтов (EN)](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/local-saas.md)
 
 Владелец уже принадлежащего пользователю Agent/Workflow не переносится обычным сохранением модели. Для исторических/imported изменений владельца чтение run дополнительно проверяет frozen billing owner. Идентификатор другого объекта нельзя считать полномочием на его чтение или изменение.
 
@@ -30,7 +53,7 @@
 | `EXECUTION_MAX_BODY_BYTES` | `65536` | Предел command body и сериализованного JSON в сервисе |
 | `EXECUTION_BODY_TIMEOUT_SECONDS` | `10` | Ограничение чтения ASGI-body до разбора/dispatch |
 | `EXECUTION_RATE_LIMIT` | `60` | Принятые новые run за 60 секунд на владельца |
-| `EXECUTION_MAX_PENDING_RUNS` | `100` | Сумма `pending`, `running`, `waiting_human` владельца |
+| `EXECUTION_MAX_PENDING_RUNS` | `100` | Сумма запусков владельца в состояниях `pending`, `running`, `waiting_human` и `waiting_access` |
 
 Admission выполняется в транзакции создания run/outbox с PostgreSQL-блокировкой owner row: разные workflow одного клиента используют общий предел. Idempotent replay обрабатывается до нового admission. Лимиты принятых run не заменяют ingress-защиту от неаутентифицированного flood и отдельные [LLM-квоты](https://github.com/Artem7898/ai-agents-platform/wiki/Billing-and-Quotas). Для WSGI deadline чтения задаёт сервер.
 
@@ -49,7 +72,11 @@ uv run --frozen python manage.py deployment_security_report \
   --process-label web --fail-on-unsafe-role
 ```
 
-Повторите команду в окружении worker с его application credential. PID относится к самой команде, `--process-label` задаёт оператор; эти поля не подтверждают автоматически версии других процессов. [Роли БД](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/deploy/postgres/README.md) описывают provisioning и ограничения.
+Повторите команду в окружении worker с его учётными данными приложения.
+В готовом образе выполняйте эти management-команды напрямую через
+`python manage.py`. PID относится к самой команде, а `--process-label` задаёт
+оператор. Фактические версии web и worker проверяет контейнерный smoke-тест.
+[Роли БД](https://github.com/Artem7898/ai-agents-platform/blob/main/deploy/postgres/README.md) · [Эксплуатация](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery)
 
 ## Содержимое и диагностика
 
@@ -119,4 +146,8 @@ uv run --frozen python manage.py check --deploy --settings=config.settings.prod
 
 Общий Redis нужен production login limits; runtime admission дополнительно использует PostgreSQL. `security.W021` о preload согласуется для конкретного домена, а не выключается ради чистого вывода. Изолированный успешный `check --deploy` не проверяет фактические TLS, Redis connection, MFA или RPO/RTO.
 
-Источники: [проверки полномочий инструментов](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/agents/tool_access.py), [admission](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/limits.py), [privacy/retention](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/core/privacy.py), [operational acceptance](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/security-operations.md). См. [границы реализации](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations).
+[Проверки полномочий инструментов](https://github.com/Artem7898/ai-agents-platform/blob/main/src/agents/tool_access.py) ·
+[Лимиты запуска](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/limits.py) ·
+[Защита и хранение данных](https://github.com/Artem7898/ai-agents-platform/blob/main/src/core/privacy.py) ·
+[Приёмка стенда](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/security-operations.md) ·
+[Границы реализации](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations)

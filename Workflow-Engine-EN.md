@@ -4,7 +4,7 @@
 
 A workflow is defined as an acyclic graph and validated by Pydantic before execution. A run stores a snapshot of its definition, input data, and intermediate state. Editing the source workflow does not replace the snapshot of an existing run.
 
-This page describes the implementation at commit [`ff181cf`](https://github.com/Artem7898/ai-agents-platform/tree/ff181cf1ea900f51a93cc7a115f04151a128d160). HTTP commands are documented in the [API Reference](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference-EN); a ready-to-use business scenario is covered in the [Triage Guide](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide-EN).
+This page describes the implementation at [`7b75451`](https://github.com/Artem7898/ai-agents-platform/tree/7b7545196d1ec2823e6872d01e84a5ecaba7010d). HTTP commands are documented in the [API Reference](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference-EN). See the [Triage Guide](https://github.com/Artem7898/ai-agents-platform/wiki/Triage-Guide-EN) for a concrete scenario and [Platform Capabilities](https://github.com/Artem7898/ai-agents-platform/wiki/Platform-Capabilities-EN) for the current feature scope.
 
 ## Node Types
 
@@ -45,7 +45,7 @@ Example request body for creating a safe workflow without an LLM or external act
 
 `condition` resolves paths through context dictionaries and lists, without executing Python or traversing attributes. Operators: `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `not_in`, `truthy`, `falsy`, `exists`. The `in`/`not_in` operators require a list. A missing path evaluates to false, except for the dedicated `exists` check.
 
-Sources: [graph schemas](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/workflows/schemas.py), [API validation](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/drf/viewsets.py).
+Sources: [graph schemas](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/workflows/schemas.py), [API validation](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/api/drf/viewsets.py).
 
 ## Versioned Output
 
@@ -55,7 +55,7 @@ The client selects a registered contract rather than supplying an executable Pyt
 
 The executor requests structured output, validates the response, and permits a bounded number of repair attempts. JSON schema support for a particular model and API must be checked with a separate probe; describing an endpoint as OpenAI-compatible does not establish that support.
 
-Source: [output registry](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/workflows/output_schemas.py). Model configuration: [LLM Runtimes and GGUF](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF-EN).
+Source: [output registry](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/workflows/output_schemas.py). Model configuration: [LLM Runtimes and GGUF](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF-EN).
 
 ## Execution Limits
 
@@ -70,7 +70,9 @@ Source: [output registry](https://github.com/Artem7898/ai-agents-platform/blob/f
 | `max_output_tokens` | 1024 | Requested model output limit |
 | `tool_timeout_seconds` | 30 | Tool timeout |
 
-These fields have server-side bounds. They supplement owner quotas and provider restrictions. An LLM call repeated to repair a result is a separate physical attempt and must be included when estimating consumption.
+These fields have server-side bounds and operate alongside owner quotas, workspace entitlements, and provider restrictions. Each physical LLM attempt counts separately, including transport retries, repairs, and fallback attempts. Usage is attributed to the runtime and model that actually received the call.
+
+An owner can explicitly allow fallback to up to two compatible runtime/model pairs. A new run freezes that route. Current permissions can still block a frozen destination. Only eligible transient failures can move a metered call to an approved backup after bounded retries. Fallback stops after the first streamed chunk or once the conversation contains tool calls or results. [Provider connections and fallback](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/provider-connections.md#explicit-fallback)
 
 ## Run States
 
@@ -80,10 +82,16 @@ stateDiagram-v2
     pending --> running: "Worker claimed the command"
     pending --> cancelled: "Cancelled before execution"
     pending --> failed: "Command cannot be processed"
+    pending --> waiting_access: "Admission revoked before processing"
     running --> waiting_human: "Operator decision required"
     waiting_human --> running: "Authorized resume command executed"
     waiting_human --> cancelled: "Cancelled"
     waiting_human --> failed: "Resume processing failed"
+    waiting_human --> waiting_access: "Queued resume held on access check"
+    running --> waiting_access: "Policy blocks further execution"
+    waiting_access --> pending: "Execution requeued after access restored"
+    waiting_access --> waiting_human: "Human resume command requeued"
+    waiting_access --> cancelled: "Authorized cancellation"
     running --> completed: "Execution completed"
     running --> failed: "Error or exhausted limit"
     running --> cancelled: "Cancellation request processed"
@@ -92,11 +100,11 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-`pending`, `running`, `waiting_human`, `completed`, `failed`, and `cancelled` are the values of `WorkflowRun.status`. A `resume` response with status `queued` means the command was accepted; it does not introduce a seventh run state.
+`WorkflowRun.status` has seven values shown above. A human `resume` response with status `queued` reports command acceptance. Read the run to see its execution state.
 
 ### Creation
 
-`execute` saves snapshots of the workflow, agents, runtimes, and output schemas, together with the initial event and outbox command, in one transaction. Use `Idempotency-Key` for a repeatable HTTP request; a replay with changed input is rejected.
+`execute` saves snapshots of the workflow, agents, runtimes, and output schemas, together with the initial event and outbox command, in one transaction. Managed runs also record workspace scope and the command's actor. Use `Idempotency-Key` for a repeatable HTTP request. A replay with changed input is rejected.
 
 ### Operator Approval
 
@@ -106,11 +114,17 @@ Competing active resume commands with different decisions are not created for th
 
 Revoking a permission after a command is queued can prevent its execution. The next decision must be a separate authorized action; replaying an old key must not replace the original decision with a new one.
 
+### Access Hold
+
+In the opt-in local SaaS flow, the worker checks the queued command's actor and the workspace's current entitlement when claiming it and rechecks authorization before LLM and tool calls. A policy hold, such as trial expiry or revoked authorization, can put the run in `waiting_access`. The run keeps its checkpoint and operation identifiers.
+
+Once access is restored, an authorized workspace member can use the console's access-resume action (`POST /console/api/trial/runs/{run_id}/resume/`). The action rechecks current access and queues another command for the same run. A pending human decision still follows the usual approval rules. [Trial policy](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/local-saas.md#trial-policy) · [Worker admission](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/outbox.py)
+
 ### Cancellation
 
-For `pending` and `waiting_human`, cancellation is recorded immediately; for `running`, a cooperative cancellation flag is set. This command cannot turn a completed or failed run into a cancelled run. Cancellation does not automatically roll back an action already accepted by an external service.
+For `pending`, `waiting_human`, and `waiting_access`, authorized cancellation is recorded immediately. For `running`, it sets a cooperative cancellation flag. This command cannot turn a completed or failed run into a cancelled run. Cancellation does not automatically roll back an action already accepted by an external service.
 
-Sources: [run and resume services](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/services.py), [worker](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/management/commands/runworker.py).
+Sources: [run and resume services](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/services.py), [worker](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/management/commands/runworker.py).
 
 ## Checkpoint and Event Journal
 
@@ -135,6 +149,6 @@ A tool call uses the stable key `{run_id}:{node_id}:{tool_call_id}`; for an expl
 
 An outbox status of `completed` means that the command handler finished. The workflow itself may have status `failed`. An uncertain external outcome requires reconciliation with the provider rather than automatically creating a new workflow.
 
-Sources: [executor](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/executor.py), [outbox and fencing](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/outbox.py), [checkpoint persistence](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/persistence.py).
+Sources: [executor](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/executor.py), [outbox and fencing](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/outbox.py), [checkpoint persistence](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/persistence.py).
 
 Practical verification: [Operations and Recovery](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery-EN), [Testing and Evidence](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence-EN), [Integrations](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations-EN).

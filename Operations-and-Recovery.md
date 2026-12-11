@@ -23,6 +23,14 @@ Web, worker и миграционный процесс должны исполь
 credentials. TLS/proxy, MFA, приватная сеть, шифрование и backup policy проверяются
 на целевом стенде. См. [Безопасность и данные](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data).
 
+Готовый образ по умолчанию использует production-профиль и отказывается
+запускаться с неполными или небезопасными обязательными настройками. Список
+доверенных адресов для Uvicorn изначально пуст. Если ограничения по IP зависят
+от адреса, который передаёт обратный прокси, задайте реальные адреса доверенных
+прокси в `FORWARDED_ALLOW_IPS`. Прокси должен перезаписывать forwarded-заголовки
+и закрывать прямой доступ к приложению. Локальный Compose явно выбирает
+настройки разработки. [Production-настройки](https://github.com/Artem7898/ai-agents-platform/blob/main/README_RU.md#production)
+
 ## Поставка и обновление
 
 1. Зафиксируйте Git SHA, `uv.lock`, image ID/digest и результаты CI. Web и worker
@@ -30,7 +38,9 @@ credentials. TLS/proxy, MFA, приватная сеть, шифрование �
 2. Подтвердите backup и недавнее успешное восстановление. Закройте допуск новых
    команд; остановите прежние workers штатно. Не смешивайте старый worker с новым
    web: старый код не знает новых team/source-разрешений.
-3. Выполните миграции один раз **миграционной** ролью, затем соберите static:
+3. Проверьте настройки и один раз выполните миграции **миграционной** ролью.
+   При установке из исходников сначала синхронизируйте зависимости, затем
+   соберите статические файлы после миграции:
 
    ```bash
    export DJANGO_SETTINGS_MODULE=config.settings.prod
@@ -40,10 +50,21 @@ credentials. TLS/proxy, MFA, приватная сеть, шифрование �
    uv run --frozen python manage.py collectstatic --noinput
    ```
 
-4. В release security roadmap добавлены `core/0001`, `triage/0002` и
-   `helpdesk/0001`; штатный `migrate` применяет весь граф зависимостей. Для старых
-   операций side-effects `0002` создаёт честную baseline-точку, а не выдуманную
-   историю переходов. Не заменяйте миграции ручной правкой таблиц.
+   Статические файлы и зависимости готовятся при сборке образа. В готовом
+   образе используйте установленный интерпретатор и защищённую конфигурацию
+   целевого стенда:
+
+   ```bash
+   python manage.py check --deploy --settings=config.settings.prod
+   python manage.py migrate --noinput --settings=config.settings.prod
+   ```
+
+4. Штатный `migrate` применяет весь граф зависимостей. Релиз плана безопасности
+   добавил `core/0001`, `triage/0002` и `helpdesk/0001`. Для старых внешних
+   операций `0002` фиксирует начало доступной истории переходов. Обновление
+   безопасности аккаунтов добавляет `accounts/0002_distinguish_signup_activation`.
+   Перед продолжением локального подтверждения старой неактивной учётной записи
+   может потребоваться проверка администратором Django. [Миграция локальных аккаунтов (EN)](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/local-saas.md)
 5. Запустите web и worker с **application** ролью БД и одной конфигурацией.
    Проверьте readiness, фактические версии процессов и безопасный workflow.
    Проверьте возобновление V1 до выдачи новых team/source-прав.
@@ -52,9 +73,10 @@ credentials. TLS/proxy, MFA, приватная сеть, шифрование �
 7. Верните допуск команд после сверки и наблюдайте queue age, lease, ошибки,
    бюджеты и неопределённые внешние операции.
 
-Для AWS/GCP production extras добавляются явно; см.
-[Конфигурацию и секреты](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets). При использовании готового
-image повторная установка зависимостей в работающем контейнере не нужна.
+При установке из исходников явно добавьте дополнения AWS/GCP, если используете
+эти хранилища секретов. В готовом образе они уже установлены, а
+`python manage.py` и `uvicorn` запускаются напрямую. Для установки или
+обновления зависимостей пересоберите образ. [Конфигурация и секреты](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets)
 
 Если legacy-таблицы созданы вне миграций, сначала сравните схему на восстановленной
 копии. `--fake-initial` допустим только при подтверждённом совпадении таблиц;
@@ -82,12 +104,18 @@ uv run --frozen python manage.py deployment_security_report --process-label web 
 uv run --frozen python manage.py deployment_security_report --process-label worker --fail-on-unsafe-role
 ```
 
-Каждую команду запускайте в соответствующем runtime с его application credential.
-Отчёт выполняет чтение; label задаёт оператор, PID принадлежит самой команде.
-Это не доказательство версии другого PID, TLS или MFA. Реальная проверка версии
-работающих web/worker дополнительно выполняется image smoke.
+Каждую команду запускайте в соответствующем окружении с его учётными данными
+приложения. В готовом образе уберите префикс `uv run --frozen`. Отчёт
+выполняет только чтение. Метку задаёт оператор, PID принадлежит самой команде.
+Контейнерный smoke-тест проверяет реальные версии web и worker, отказ при
+неполной production-конфигурации по умолчанию и отсутствие `uv`, `pip` и
+`ensurepip` в runtime. TLS и MFA проверьте на целевом стенде.
+[Проверка образа](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/security-dependency-checks.md)
 
 ## Очередь, lease и неопределённый результат
+
+В примерах используется установка из исходников. В готовом образе запускайте
+те же команды напрямую через `python manage.py`.
 
 ```bash
 uv run --frozen python manage.py runworker
@@ -160,7 +188,7 @@ Rollback кода не отменяет миграции или сторонни
 
 ## Исходники
 
-- [Основной runbook](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/operations.md).
-- [Приёмка целевого стенда](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/security-operations.md).
-- [Роли PostgreSQL](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/deploy/postgres/README.md).
-- [Worker и параметры](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/management/commands/runworker.py).
+- [Основной runbook](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/operations.md).
+- [Приёмка целевого стенда](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/security-operations.md).
+- [Роли PostgreSQL](https://github.com/Artem7898/ai-agents-platform/blob/main/deploy/postgres/README.md).
+- [Worker и параметры](https://github.com/Artem7898/ai-agents-platform/blob/main/src/runs/management/commands/runworker.py).

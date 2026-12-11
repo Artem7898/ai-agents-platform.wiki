@@ -6,6 +6,15 @@ The platform combines authentication, object-level checks, execution limits, and
 
 Related pages: [configuration and secrets](https://github.com/Artem7898/ai-agents-platform/wiki/Configuration-and-Secrets-EN), [API reference](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference-EN), [operations](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery-EN), and [verified results](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence-EN).
 
+## Report a Vulnerability
+
+Send a private report in English or Russian using the maintainer contact in the
+[security policy](https://github.com/Artem7898/ai-agents-platform/blob/main/SECURITY.md).
+Include the commit or image digest, affected component, relevant configuration,
+and a minimal description of the impact. Keep report details out of public
+issues and pull requests while disclosure is coordinated. Omit credentials and
+customer data.
+
 ## Identity and Access Scope
 
 | Surface | Identity and Boundary |
@@ -16,6 +25,21 @@ Related pages: [configuration and secrets](https://github.com/Artem7898/ai-agent
 | Triage review | Owner, or an explicit assignment plus active membership; no staff shortcut |
 | Management commands | Trusted administrative host with database access; `--owner`/`--operator` are not remote authentication |
 | Local helpdesk ingress | Server-configured source, HMAC of the original bytes, bounded signature age; the payload cannot choose the owner, workflow, or URL |
+
+Changing a password successfully in the console revokes the account's existing
+API token and invalidates its other browser sessions. The session that changed
+the password stays signed in. An API client that still needs access must use a
+new token. [Console authentication](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/console.md#sign-in-and-permissions)
+
+In the opt-in local onboarding pilot, a new signup starts inactive with a pending
+activation. Local verification can activate only an eligible pending signup.
+Clearing **Active** in Django Admin for an active user revokes outstanding
+local verification and password-reset tokens. To cancel a signup that is already
+inactive, use **Disable selected users and revoke local account tokens** in the
+Users list. Review older inactive accounts before enabling them. The user can
+then sign in and request a fresh verification token. A successful local
+password reset also revokes existing browser sessions and the API token.
+[Local account administration](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/local-saas.md)
 
 An already owned Agent/Workflow cannot be transferred through an ordinary model save. For historical or imported ownership changes, reading a run also checks the frozen billing owner. Knowing another object's identifier does not authorize reading or modifying it.
 
@@ -30,7 +54,7 @@ Revocation before dispatch blocks a call. It does not cancel a request that has 
 | `EXECUTION_MAX_BODY_BYTES` | `65536` | Limit for the command body and serialized JSON in the service |
 | `EXECUTION_BODY_TIMEOUT_SECONDS` | `10` | ASGI body-read limit before parsing/dispatch |
 | `EXECUTION_RATE_LIMIT` | `60` | Accepted new runs per owner over 60 seconds |
-| `EXECUTION_MAX_PENDING_RUNS` | `100` | Owner's combined `pending`, `running`, and `waiting_human` runs |
+| `EXECUTION_MAX_PENDING_RUNS` | `100` | Owner's combined `pending`, `running`, `waiting_human`, and `waiting_access` runs |
 
 Admission takes place in the run/outbox creation transaction under a PostgreSQL owner-row lock: different workflows belonging to the same customer share the limit. Idempotent replay is handled before new admission. Limits on accepted runs do not replace ingress protection against unauthenticated flooding or separate [LLM quotas](https://github.com/Artem7898/ai-agents-platform/wiki/Billing-and-Quotas-EN). Under WSGI, the server is responsible for the body-read deadline.
 
@@ -49,7 +73,11 @@ uv run --frozen python manage.py deployment_security_report \
   --process-label web --fail-on-unsafe-role
 ```
 
-Repeat the command in the worker environment using its application credential. The PID belongs to the command itself, and `--process-label` is supplied by the operator; these fields do not automatically establish the versions of other processes. [Database roles](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/deploy/postgres/README.md) documents provisioning and restrictions.
+Repeat the command in the worker environment using its application credential.
+In the packaged image, run `python manage.py` directly for these management
+commands. The PID belongs to the command itself and `--process-label` is
+supplied by the operator. Use the image smoke check to verify the actual web
+and worker runtime versions. [Database roles](https://github.com/Artem7898/ai-agents-platform/blob/main/deploy/postgres/README.md) · [Operations](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery-EN)
 
 ## Application Content and Diagnostics
 
@@ -119,4 +147,8 @@ uv run --frozen python manage.py check --deploy --settings=config.settings.prod
 
 Shared Redis is required for production login limits; runtime admission also uses PostgreSQL. The `security.W021` preload decision must be agreed for the particular domain, rather than disabled to produce clean output. An isolated successful `check --deploy` does not verify actual TLS, Redis connectivity, MFA, or RPO/RTO.
 
-Sources: [tool authorization checks](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/agents/tool_access.py), [admission](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/limits.py), [privacy/retention](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/core/privacy.py), and [operational acceptance](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/security-operations.md). See [implementation boundaries](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations-EN).
+[Tool authorization checks](https://github.com/Artem7898/ai-agents-platform/blob/main/src/agents/tool_access.py) ·
+[Admission limits](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/limits.py) ·
+[Privacy and retention](https://github.com/Artem7898/ai-agents-platform/blob/main/src/core/privacy.py) ·
+[Operational acceptance](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/security-operations.md) ·
+[Implementation boundaries](https://github.com/Artem7898/ai-agents-platform/wiki/Roadmap-and-Limitations-EN)

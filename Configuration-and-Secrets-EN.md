@@ -15,18 +15,26 @@ Web and worker processes must use the same application version, PostgreSQL datab
 
 PostgreSQL is required for parallel workers and lock verification. SQLite cannot establish concurrent execution guarantees. Start with [Linux Installation](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux-EN) or [Windows 11](https://github.com/Artem7898/ai-agents-platform/wiki/Installation-Windows-11-EN).
 
+The packaged Docker image defaults to `config.settings.prod` and refuses to
+start without a valid production secret key, PostgreSQL URL, and allowed hosts.
+The local Compose file explicitly selects the development PostgreSQL profile.
+Dependencies are installed when the image is built. The final runtime omits
+`uv`, `pip`, and `ensurepip`; run `python manage.py` and `uvicorn` directly
+in the packaged image. [Production setup](https://github.com/Artem7898/ai-agents-platform/blob/main/README.md#production) · [Image checks](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/security-dependency-checks.md)
+
 ## Main Environment Variables
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `DJANGO_SETTINGS_MODULE` | Selected by the entry point | Set the process profile explicitly. |
+| `DJANGO_SETTINGS_MODULE` | Production in the packaged image | Set the profile explicitly for source installations and other entry points. |
 | `SECRET_KEY` | Unsafe development value | Production requires a random key of at least 50 characters. |
 | `DATABASE_URL` | Local SQLite | Production accepts a PostgreSQL URL; separate migration and runtime database roles are recommended for deployment. |
 | `ALLOWED_HOSTS` | `['localhost','127.0.0.1']` | Production requires explicit non-local hostnames without `*`. |
 | `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` | `[]` | Explicit origins; deployment checks require HTTPS without wildcards. |
 | `REDIS_URL` | Empty | Without it, the cache is process-local. Shared production login limits require Redis. |
 | `NOVA_TRACING_ENABLED` | `false` | Enable external tracing after reviewing the data policy. |
-| `TRUST_PROXY_HEADERS` | `false` | Enable only behind a proxy that overwrites the header and prevents direct access. |
+| `TRUST_PROXY_HEADERS` | `false` | Lets Django trust the HTTPS forwarding header only when the trusted proxy overwrites it and blocks direct access. |
+| `FORWARDED_ALLOW_IPS` | Empty in the packaged image | Uvicorn's trusted proxy addresses. Set explicit proxy addresses if client IP-based limits depend on forwarded addresses, and have the proxy overwrite forwarded headers. |
 | `OUTBOX_LEASE_SECONDS` | `600` | Command lease duration; 3–86400 seconds allowed. |
 | `OUTBOX_MAX_ATTEMPTS` | `3` | Maximum command attempts; range 1–100. |
 
@@ -39,8 +47,9 @@ PostgreSQL is required for parallel workers and lock verification. SQLite cannot
 | `EXECUTION_MAX_BODY_BYTES` | `65536` | Bytes in an HTTP command and serialized service input. |
 | `EXECUTION_BODY_TIMEOUT_SECONDS` | `10` | ASGI deadline for reading a command body. WSGI requires a server timeout. |
 | `EXECUTION_RATE_LIMIT` | `60` | Accepted runs per owner over the preceding 60 seconds. |
-| `EXECUTION_MAX_PENDING_RUNS` | `100` | Total owner backlog in `pending/running/waiting_human`. |
+| `EXECUTION_MAX_PENDING_RUNS` | `100` | Total owner backlog in `pending`, `running`, `waiting_human`, and `waiting_access`. |
 | `BILLING_ENABLED`, `BILLING_MODE` | `false`, `test` | Subscription accounting is not enabled automatically. |
+| `LOCAL_SAAS_ENABLED` | `false` | Opt-in local account and trial rehearsal. It requires `DEBUG` and `LOCAL_ACCOUNT_OUTBOX_KEYS` for encrypted notifications. |
 | `DEMO_TRIAGE_ENABLED` | `false` | Local demonstration and its sink. |
 | `HELPDESK_LOCAL_ENABLED` | `false` | Signed local helpdesk ingress. |
 | `SIDE_EFFECTS_ENABLED` | `false` | Separate external-operation ledger. |
@@ -71,7 +80,8 @@ In `.env`, put the JSON in a single value on one line. These are example locator
 | AWS Secrets Manager | SDK credential chain and `LLM_AWS_REGION` when needed. Restrict the read policy to the specified secret IDs. |
 | Google Secret Manager | Application Default Credentials; set the project as a numeric project number. Restrict access to the required secrets and versions. |
 
-For AWS/GCP, install SDK extras for both processes:
+The packaged image includes the AWS and GCP SDK extras. In a source installation,
+install the extras in the environment used by both processes:
 
 ```sh
 uv sync --frozen --extra aws --extra gcp
@@ -97,8 +107,10 @@ Agents with `runtime_id: null` use the legacy global `OPENAI_API_KEY` / `OPENAI_
 
 ## Verifiable Sources
 
-- [All EnvSettings and defaults](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/config/settings/base.py).
-- [Production validation](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/config/settings/prod.py).
-- [Backend contracts, IAM, and rotation procedure](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/secret-manager.md).
+- [All EnvSettings and defaults](https://github.com/Artem7898/ai-agents-platform/blob/main/config/settings/base.py).
+- [Production validation](https://github.com/Artem7898/ai-agents-platform/blob/main/config/settings/prod.py).
+- [Image build and runtime settings](https://github.com/Artem7898/ai-agents-platform/blob/main/Dockerfile).
+- [Backend contracts, IAM, and rotation procedure](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/secret-manager.md).
+- [Local account and trial configuration](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/local-saas.md).
 
 Next: [LLM and GGUF](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF-EN) · [Integrations](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations-EN) · [Security and Data](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data-EN).

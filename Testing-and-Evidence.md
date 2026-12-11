@@ -4,9 +4,11 @@
 
 Проверки разделяют корректность контракта, восстановление workflow, наблюдения тестового провайдера и качество настоящей модели. Один успешный mock-прогон не подтверждает свойства реального email/helpdesk или понимание языка моделью.
 
-Текущая документированная ревизия — merge `ff181cf1ea900f51a93cc7a115f04151a128d160`. Ниже описаны уже опубликованные измерения конкретных коммитов и способ получить новые. Подготовка Wiki сама по себе не считается повторным прогоном приложения.
+Текущие инструкции сверены с [`7b75451`](https://github.com/Artem7898/ai-agents-platform/commit/7b7545196d1ec2823e6872d01e84a5ecaba7010d) 11 декабря 2026 года. Для этой ревизии успешно завершились [Linux CI и проверки безопасности](https://github.com/Artem7898/ai-agents-platform/actions/runs/48683185866) и [Windows CI](https://github.com/Artem7898/ai-agents-platform/actions/runs/48683185898). На странице собраны ссылки на опубликованные результаты и команды для новых прогонов.
 
-## Зафиксированные результаты
+## Результаты исторического пакета приёмки
+
+Измерения ниже относятся к пакету, опубликованному с merge `ff181cf1ea900f51a93cc7a115f04151a128d160`. Каждый результат связан со своей ревизией исходников и тестовой средой.
 
 | Область | Результат и точная привязка |
 | --- | --- |
@@ -20,7 +22,7 @@
 
 Python-прогон содержит 223 предупреждения WhiteNoise об отсутствии тестового `STATIC_ROOT`; функциональные/browser/asset checks прошли. Native runner — Windows Server 2025, не ручная приёмка Windows 11 с Docker Desktop.
 
-Основной [verification.json](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/evidence/security-roadmap/verification.json) фиксирует версии, длительность и границы. [Windows CI](https://github.com/Artem7898/ai-agents-platform/actions/runs/48218944161) и [Linux/security CI](https://github.com/Artem7898/ai-agents-platform/actions/runs/48218944167) относятся к последующей Windows-правке. Новые UUID, время и hashes при новом прогоне будут другими.
+[verification.json](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/evidence/security-roadmap/verification.json) из пакета фиксирует версии, длительность и границы. [Windows CI](https://github.com/Artem7898/ai-agents-platform/actions/runs/48218944161) и [Linux/security CI](https://github.com/Artem7898/ai-agents-platform/actions/runs/48218944167) относятся к последующей Windows-правке. Новый прогон создаёт свои UUID, метки времени и хеши.
 
 ## Уровни проверки
 
@@ -134,13 +136,27 @@ PY
 
 Сохраняйте исходные bytes и LF. Несовпадение требует выяснения причины, а не пересчёта manifest ради зелёного результата.
 
-## Зависимости и сканирование
+## Текущие проверки зависимостей и образа
+
+[CI](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/.github/workflows/ci.yml) запускается при push и pull request, по еженедельному расписанию и вручную. Функциональные тесты и три задачи безопасности выполняются отдельно. Артефакты привязаны к прогону и хранятся семь дней.
+
+| Задача CI | Область | Отчёт или порог отказа |
+| --- | --- | --- |
+| `security-dependencies` | Python registry pins из lockfile, включая extras и платформы, и npm lockfile | Публикует охват проверки. Любое известное предупреждение Python и HIGH/CRITICAL npm блокируют задачу |
+| `security-secrets` | Эвристическая проверка текущего дерева Trivy | Публикует путь, строку, правило и уровень серьёзности без найденных значений |
+| `security-image` | Один свежий образ для web и worker. Smoke и Trivy 0.77.0 проверяют этот образ | Публикует `image-audit.json` со всеми уровнями серьёзности и полным инвентарём, `image-sbom.cdx.json` в формате CycloneDX и `runtime.json`. Отдельный шаг блокирует HIGH/CRITICAL, включая записи без исправления, и некорректный или неполный отчёт |
+
+Smoke образа проверяет отказ запуска без обязательных production-настроек, локальный запуск в режиме разработки, импорт SDK и цепочку API → PostgreSQL outbox → worker с идемпотентным повтором. Финальный образ исключает `pip`, `ensurepip`, `uv` и Git. Результат нового сканирования относится к точному ID образа и базе предупреждений этого прогона. См. [руководство по проверке зависимостей и образа](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/security-dependency-checks.md) и [PR с исправлениями](https://github.com/Artem7898/ai-agents-platform/pull/24).
+
+Git-версия `django-nova` и локальный код находятся вне охвата PyPI. Проверка секретов охватывает текущее дерево. Историю Git и хранилища ключей развёртывания при необходимости проверяют отдельно. Об уязвимостях сообщайте приватно по [политике безопасности](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/SECURITY.md).
+
+### Результаты исторического сканирования
 
 Зафиксировано: `pip-audit` 2.10.1 — 101 registry pin, 0 advisories; npm и source secret scan — 0 findings. Git-версия `django-nova` и локальный код не покрыты базой PyPI и требуют review. Secret scan проверяет текущее дерево эвристическими правилами, не всю историю Git.
 
-Финальный runtime прошёл Trivy 0.77.0: 0 HIGH / 0 CRITICAL, включая unfixed в записанной базе. Trivy DB SHA-256: `eff2b3060cad82e7d5574d7567c9eb7e7ad84b3071c736a2be91e2b20b71665f`. Это не отсутствие всех возможных уязвимостей. Build/donor images не объявлены чистыми; runtime сохраняет APK inventory скопированных native libraries. В Alpine проверен корректный Python fallback CRC32C, скорость не измерялась.
+Runtime из того пакета прошёл Trivy 0.77.0 с 0 HIGH / 0 CRITICAL, включая записи без исправления в зафиксированной базе. SHA-256 базы Trivy — `eff2b3060cad82e7d5574d7567c9eb7e7ad84b3071c736a2be91e2b20b71665f`. Сборочные образы и образы-доноры не входили в порог выпуска runtime. В runtime сохраняется APK-инвентарь скопированных нативных библиотек. Python-реализация CRC32C в Alpine прошла проверку корректности. Скорость в этой проверке не измерялась.
 
-Новый scan относится к точному image ID и актуальной базе advisory. Команды воспроизведения — в [dependency guide](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/security-dependency-checks.md); полный [пакет приёмки](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/evidence/security-roadmap/README.md) содержит inventory и результаты.
+[Исторический пакет приёмки](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/evidence/security-roadmap/README.md) содержит инвентарь и результаты этого прогона.
 
 ## Что остаётся внешней приёмкой
 

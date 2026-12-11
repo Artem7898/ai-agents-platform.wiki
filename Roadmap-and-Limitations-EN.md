@@ -4,9 +4,9 @@
 
 This page separates implemented platform mechanisms from results that still
 require a customer pilot or verification on the target hosting environment. The
-source revision is
-[`ff181cf`](https://github.com/Artem7898/ai-agents-platform/commit/ff181cf1ea900f51a93cc7a115f04151a128d160);
-the documentation was checked on 9 December 2026.
+source snapshot is
+[`7b75451`](https://github.com/Artem7898/ai-agents-platform/commit/7b7545196d1ec2823e6872d01e84a5ecaba7010d),
+reviewed on 11 December 2026. Published test evidence retains its original revision.
 
 ## Implemented
 
@@ -14,17 +14,18 @@ the documentation was checked on 9 December 2026.
 | --- | --- |
 | Execution | Validated workflows, PostgreSQL queue, frozen configuration, checkpoints, leases/fencing |
 | LLMs | AsyncOpenAI, runtime profiles, structured results, and bounded repair loops |
+| Provider connections | Owner-scoped BYOK, bounded model discovery and capability probes, OpenRouter and Hugging Face account authorization, and explicit metered fallback |
 | Financial accounting | Physical-attempt accounting, tokens and reservations, owner quotas, internal subscriptions/invoices |
-| Access | Token API, sessions/CSRF, owner scoping, and live checks before LLM/tool dispatch |
+| Access | Token API, sessions/CSRF, workspace membership and actor checks, live checks before LLM/tool dispatch, and local verification/reset token revocation |
+| Local onboarding | Opt-in team workspace registration, encrypted local notifications, and an explicit bounded 14-day trial distinct from subscriptions |
 | Operator workflow | Pending queue, signed cursor, teams/memberships/assignments, and decision ledger |
 | Triage | V1/V2, approval, distinct rejection/handoff, and an idempotent local sink |
 | Local helpdesk | HMAC ingress, event/revision uniqueness, atomic event/run/outbox, and observation mode |
 | External effects | Separate intent ledger, `unknown`, reconciliation, and versioned decisions |
 | Data | New V2/webhook input minimization, sanitized diagnostics, and scoped run-content retention |
-| Delivery | Patched dependencies, security CI, minimal runtime image, and native Windows scripts |
+| Delivery | Pinned build images, fail-closed production defaults in the final image, full Trivy report and CycloneDX SBOM with a separate severity gate, and native Windows scripts |
 
-Each mechanism's details and boundaries are documented on its Wiki page. An
-extension point does not mean a complete integration with every external vendor.
+See the [capability map](https://github.com/Artem7898/ai-agents-platform/wiki/Platform-Capabilities-EN) for entry points and implementation boundaries. Each live vendor deployment requires separate acceptance.
 
 ## Partial implementation and external prerequisites
 
@@ -36,6 +37,9 @@ extension point does not mean a complete integration with every external vendor.
 | CRM | Schema-first building blocks | A chosen CRM, an allowed operation, and approval of target/version/content before writing |
 | Retention | `run_content_only` for eligible completed records | Lifecycle management of provider payloads, indexes, caches, exports, and backups |
 | Payments | Internal accounting, test/live scope, and manual confirmations | A real processor, its webhooks, reconciliation, and verification of monetary operations |
+| Public SaaS admission | Local registration/trial rehearsal with `DEBUG=true` and `LOCAL_SAAS_ENABLED=true` | Real identity and mailbox verification, privileged MFA, complete personal-data export, and public rollout acceptance |
+| Managed provider diagnostics | Standalone test and catalog refresh are blocked in managed workspaces. Legacy routes keep their contract | Meter those physical requests and verify the actual account, model, cost, and supported capabilities |
+| Provider fallback | Up to two compatible owner-owned targets. Dispatch uses the frozen route, explicit consent, allowlist and live revocation checks | Review destination data handling and rates and validate each model with its actual account |
 | GGUF | Portable llama.cpp pilot and model artifacts | Selected weights/digest, hardware, private endpoint, and measured budget |
 | Windows | Native CI: PowerShell, Python, imports, hashes, and evaluator | Manual Windows 11 installation with Docker Desktop and the target model |
 
@@ -67,10 +71,13 @@ contract. See [Integrations](https://github.com/Artem7898/ai-agents-platform/wik
 
 ### 3. CI alone cannot establish operational readiness
 
-Calling a deployment production-ready before checking its actual environment is
-premature. CI does not configure TLS, trusted proxies, MFA, private
-PostgreSQL/Redis, encryption, retention periods, or backup restoration. It also
-does not measure throughput, latency, RPO/RTO, or business SLAs.
+The final Docker image defaults to production settings and requires a valid
+`SECRET_KEY`, PostgreSQL configuration, and explicit hosts. Local Compose
+selects development settings explicitly. The image omits Git, pip, ensurepip,
+and uv. Deployment acceptance still requires checking TLS and trusted proxy
+configuration, privileged MFA, private PostgreSQL/Redis, encryption, retention,
+and backup restore. Measure throughput, latency, RPO/RTO, and business SLAs on
+the actual installation.
 
 Required work includes [operational checks](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery-EN),
 least-privilege roles, approved data access, write disabling, a restore drill, and
@@ -97,6 +104,7 @@ than the model name or the repository's general description.
 
 ## Primary references
 
-- [Security audit and implementation matrix](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/audits/security-roadmap-2026-12-09.md).
+- [Historical security audit and implementation matrix](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/audits/security-roadmap-2026-12-09.md).
 - [Recovery Safety / Evidence / UX audit](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/audits/recovery-evidence-ux.md).
+- [Security audit remediation](https://github.com/Artem7898/ai-agents-platform/pull/24) and [private vulnerability reporting policy](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/SECURITY.md).
 - [Testing and evidence](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence-EN).

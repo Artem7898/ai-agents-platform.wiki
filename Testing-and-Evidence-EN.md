@@ -4,9 +4,11 @@
 
 The checks distinguish contract correctness, workflow recovery, observations from a test provider, and real-model quality. A successful mock run does not establish a real email/helpdesk service's properties or a model's language understanding.
 
-The currently documented revision is merge `ff181cf1ea900f51a93cc7a115f04151a128d160`. The following sections describe previously published measurements tied to specific commits and how to collect new ones. Preparing this Wiki does not itself constitute another application test run.
+The current workflow description was checked against [`7b75451`](https://github.com/Artem7898/ai-agents-platform/commit/7b7545196d1ec2823e6872d01e84a5ecaba7010d) on 11 December 2026. Its [Linux and security CI](https://github.com/Artem7898/ai-agents-platform/actions/runs/48683185866) and [native Windows CI](https://github.com/Artem7898/ai-agents-platform/actions/runs/48683185898) reported success. The Wiki links recorded results and instructions for obtaining new ones.
 
-## Recorded Results
+## Recorded Results from the Historical Acceptance Package
+
+The following measurements come from the package published with merge `ff181cf1ea900f51a93cc7a115f04151a128d160`. Each result applies to its source revision and test environment.
 
 | Area | Result and Exact Revision |
 | --- | --- |
@@ -20,7 +22,7 @@ The currently documented revision is merge `ff181cf1ea900f51a93cc7a115f04151a128
 
 The Python run contains 223 WhiteNoise warnings about missing test `STATIC_ROOT`; functional/browser/asset checks passed. The native runner was Windows Server 2025, rather than a manual Windows 11 acceptance test with Docker Desktop.
 
-The main [verification.json](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/evidence/security-roadmap/verification.json) records versions, duration, and scope. [Windows CI](https://github.com/Artem7898/ai-agents-platform/actions/runs/48218944161) and [Linux/security CI](https://github.com/Artem7898/ai-agents-platform/actions/runs/48218944167) cover the subsequent Windows fix. A new run will produce different UUIDs, timestamps, and hashes.
+The package's [verification.json](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/evidence/security-roadmap/verification.json) records versions, duration, and scope. [Windows CI](https://github.com/Artem7898/ai-agents-platform/actions/runs/48218944161) and [Linux/security CI](https://github.com/Artem7898/ai-agents-platform/actions/runs/48218944167) cover the subsequent Windows fix. A new run will produce different UUIDs, timestamps, and hashes.
 
 ## Verification Levels
 
@@ -134,13 +136,27 @@ PY
 
 Preserve the original bytes and LF endings. Investigate a mismatch rather than regenerating the manifest merely to obtain a passing result.
 
-## Dependencies and Scanning
+## Current Dependency and Image Checks
+
+The [CI workflow](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/.github/workflows/ci.yml) runs on push, pull request, weekly schedule, and manual dispatch. It separates functional tests from three security jobs. The artifacts identify the run and are retained for seven days.
+
+| CI job | Scope | Report or gate |
+| --- | --- | --- |
+| `security-dependencies` | Python registry pins from the lockfile, including extras and platforms, plus the npm lockfile | Reports dependency coverage. Any known Python advisory and HIGH/CRITICAL npm advisories fail the gate |
+| `security-secrets` | Heuristic Trivy scan of the checked-out tree | Reports file, line, rule and severity without matched values |
+| `security-image` | One freshly built image for web and worker. Smoke tests and Trivy 0.77.0 assess the resulting image | Publishes `image-audit.json` with every severity and the full inventory, `image-sbom.cdx.json` in CycloneDX format, and `runtime.json`. A separate gate fails on HIGH/CRITICAL, including unfixed advisories, or an invalid or incomplete report |
+
+The image smoke verifies startup failure without required production configuration, local development startup, native SDK imports, and the API → PostgreSQL outbox → worker path with an idempotent retry. The image excludes `pip`, `ensurepip`, `uv`, and Git. The current scan applies to its exact image ID and advisory database. See the [dependency and image guide](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/security-dependency-checks.md) and [security remediation PR](https://github.com/Artem7898/ai-agents-platform/pull/24).
+
+Git-pinned `django-nova` and local code are outside PyPI advisory coverage. The secrets job scans the current tree. Review Git history and deployment secret stores separately where required. Send suspected vulnerabilities privately under the [security policy](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/SECURITY.md).
+
+### Historical scan measurements
 
 Recorded results: `pip-audit` 2.10.1 covered 101 registry pins with 0 advisories; npm and the source secret scan reported 0 findings. The Git version of `django-nova` and local code are outside PyPI advisory coverage and require review. The secret scan applies heuristic rules to the current tree, rather than the entire Git history.
 
-The final runtime passed Trivy 0.77.0 with 0 HIGH / 0 CRITICAL findings, including unfixed issues in the recorded database. Trivy DB SHA-256: `eff2b3060cad82e7d5574d7567c9eb7e7ad84b3071c736a2be91e2b20b71665f`. This does not mean there are no possible vulnerabilities. Build/donor images are not declared clean; the runtime retains the APK inventory of copied native libraries. The Python CRC32C fallback was verified for correctness on Alpine; performance was not measured.
+The runtime in that package passed Trivy 0.77.0 with 0 HIGH / 0 CRITICAL findings, including unfixed issues in the recorded database. The Trivy DB SHA-256 was `eff2b3060cad82e7d5574d7567c9eb7e7ad84b3071c736a2be91e2b20b71665f`. Build and donor images were outside that runtime gate. The runtime retains the APK inventory of copied native libraries. The Python CRC32C fallback passed its correctness check on Alpine. Performance was outside that check.
 
-A new scan applies to its exact image ID and current advisory database. Reproduction commands are in the [dependency guide](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/security-dependency-checks.md); the complete [acceptance package](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/evidence/security-roadmap/README.md) contains the inventory and results.
+The [historical acceptance package](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/evidence/security-roadmap/README.md) contains its inventory and results.
 
 ## What Still Requires External Acceptance
 

@@ -2,7 +2,7 @@
 
 **Русский** | [English](https://github.com/Artem7898/ai-agents-platform/wiki/API-Reference-EN)
 
-Платформа имеет два token API и отдельный session API консоли. Пути и примеры сверены с коммитом [`ff181cf`](https://github.com/Artem7898/ai-agents-platform/tree/ff181cf1ea900f51a93cc7a115f04151a128d160). API не предоставляет прямую запись статуса или checkpoint запуска: исполнение управляется командами.
+Платформа предоставляет два API с токеном и отдельный API консоли с аутентификацией по сессии. Для исполнения отправляйте команды и проверяйте состояние и события через запросы на чтение. Сервер управляет статусами и контрольными точками запусков. Область применения функций описана на странице [Возможности платформы](https://github.com/Artem7898/ai-agents-platform/wiki/Platform-Capabilities).
 
 ## Аутентификация и область доступа
 
@@ -31,7 +31,7 @@ export API_BASE_URL='http://127.0.0.1:8010'
 
 `drf_create_token` выводит чувствительный ключ: не публикуйте вывод терминала. Укажите в `API_BASE_URL` фактический адрес web, а не порт Ollama. Команда не создаёт пользователя; создание и запуск окружения описаны в [Быстром старте](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux).
 
-Источник: [token authentication](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/auth.py), [область доступа DRF](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/drf/viewsets.py).
+[Аутентификация по токену](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/auth.py) · [Область доступа DRF](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/drf/viewsets.py)
 
 ## API v1: ресурсы
 
@@ -43,8 +43,9 @@ export API_BASE_URL='http://127.0.0.1:8010'
 | `workflows/`, `workflows/{id}/` | Определения графов; владелец назначается сервером |
 | `runs/`, `runs/{id}/` | Только чтение запусков; поле UUID здесь называется `id` |
 | `runtimes/` | Управляемые LLM runtime; изменения требуют административных прав |
+| `provider-connections/` | Ключи владельца, проверенные модели и явно заданные резервные маршруты |
 | `output-schemas/` | Только чтение серверного каталога схем результата |
-| `llm-calls/` | Учёт LLM-вызовов |
+| `llm-calls/` | Журнал обращений к LLM с необязательными фильтрами `run_id` и `billing_period_id` |
 | `llm-quotas/`, `llm-quota-windows/`, `llm-rates/` | Квоты, окна и ставки учёта |
 | `billing-plans/`, `billing-subscriptions/` | Планы и подписки |
 | `billing-periods/`, `billing-invoices/`, `billing-payments/` | Периоды, счета и платежные записи |
@@ -54,7 +55,24 @@ export API_BASE_URL='http://127.0.0.1:8010'
 
 UUID, владелец и timestamps определений выдаются сервером. Ссылки на агентов проверяются в области владельца workflow. Удаление используемого определения может вернуть `409` из-за защищённых зависимостей.
 
-Источник: [DRF router](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/drf/urls.py).
+Если расход неизвестен, сотрудник с соответствующими правами может сверить вызов через `POST /api/v1/llm-calls/{id}/reconcile/`, предварительно проверив записи провайдера или установив, что запрос не отправлялся. До сверки резерв сохраняется. [Маршруты DRF](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/drf/urls.py) · [Учёт и квоты LLM](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/llm-usage.md)
+
+## Подключения провайдеров
+
+Используйте `/api/v1/provider-connections/` с заголовком Token или `/console/api/provider-connections/` с сессией и CSRF для записи.
+
+| Метод и суффикс | Назначение |
+| --- | --- |
+| `GET providers/` | Просмотр описаний провайдеров и состояния настройки |
+| `GET`, `POST` для коллекции | Просмотр своих подключений или создание подключения со своим ключом (BYOK) |
+| `GET`, `PATCH {id}/` | Просмотр подключения или изменение имени, состояния и явного резервного маршрута |
+| `POST {id}/test/` | Проверка конкретной модели и запрошенных возможностей |
+| `POST {id}/sync-models/` | Обновление ограниченного набора метаданных каталога |
+| `POST {id}/rotate-key/`, `POST {id}/revoke/` | Замена ключа с повторной проверкой либо удаление сохранённого ключа и отключение среды |
+
+Если настроена авторизация аккаунтов OpenRouter или Hugging Face, начните её из браузера с активной сессией через `POST /console/api/provider-connections/oauth/{provider}/start/`. Провайдер возвращает браузер на `GET /console/api/provider-connections/oauth/{provider}/callback/`. Авторизация PKCE привязана к сессии. Запуск этого процесса по токену API запрещён.
+
+Значения ключей доступны только для записи. Разрешённые оператором адреса и актуальные права проверяются при сохранении подключения и выполнении запросов. Проверка модели и обновление каталога могут обращаться к реальному провайдеру. Отдельные диагностические вызовы управляемых локальных пространств заблокированы до появления проверок допуска с учётом расхода. Подробнее на странице [LLM и GGUF](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF) и в [контракте API провайдеров](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/provider-connections-ru.md).
 
 ## API v2: команды и события
 
@@ -144,14 +162,26 @@ PY
 | Истёк ASGI deadline чтения команды | `408`; стандартно 10 секунд |
 | Превышен лимит приёма запусков | `429`, `Retry-After: 60` |
 
-По умолчанию допускается 60 новых запусков владельца за 60 секунд и 100 незавершённых запусков (`pending`, `running`, `waiting_human`). Это отдельные ограничения от DRF throttling и LLM-квот. Повтор существующей идемпотентной команды не считается новым запуском.
+По умолчанию допускается 60 новых запусков владельца за 60 секунд и 100 незавершённых запусков (`pending`, `running`, `waiting_human`, `waiting_access`). Это отдельные ограничения от DRF throttling и LLM-квот. Повтор существующей идемпотентной команды не считается новым запуском.
 
 Форматы ошибок DRF, FastAPI и console отличаются. Например, изменённые данные при повторе ключа могут дать `400` в v2 и `409` в console. Не полагайтесь на одинаковый JSON envelope всех адаптеров.
 
 ## Browser API и служебные пути
 
-`GET /console/api/session/` возвращает состояние сессии и `csrf_token`. Для записей браузер отправляет session cookie и `X-CSRFToken`; token API не нужно выдавать JavaScript. Console-команды: `/console/api/execute/`, `/console/api/runs/{id}/resume/`, `cancel/`, `events/`. Triage-очередь и подтверждение используют специализированные маршруты и права.
+`GET /console/api/session/` возвращает состояние сессии и `csrf_token`. Для записи браузер передаёт cookie сессии и `X-CSRFToken`. Консоль использует `/console/api/execute/` и собственные маршруты `/console/api/runs/{id}/resume/`, `cancel/` и `events/`. Очередь triage и подтверждение используют отдельные маршруты и разрешения. При смене пароля через консоль прежний токен API отзывается.
+
+В локальном окружении с `DEBUG=true` и `LOCAL_SAAS_ENABLED=true` доступны дополнительные маршруты под префиксом `/console/api/`.
+
+| Путь | Назначение |
+| --- | --- |
+| `accounts/register/`, `accounts/verify/`, `accounts/verification/request/` | Локальная регистрация и подтверждение одноразовым токеном |
+| `accounts/reset/request/`, `accounts/reset/confirm/` | Локальный сброс пароля |
+| `accounts/invitations/`, `accounts/invitations/accept/` | Приглашения с проверкой роли в рабочем пространстве |
+| `workspaces/`, `workspaces/{id}/`, `workspaces/{id}/members/` | Управление рабочим пространством в пределах прав участника |
+| `trial/`, `trial/start/`, `trial/runs/{id}/resume/` | Проверка и запуск локального пробного периода, возобновление остановленного запуска после восстановления доступа |
+
+Заголовок `X-Workspace-ID` выбирает рабочее пространство. Сервер проверяет активное участие, разрешение на действие и владельца ресурса. В локальной репетиции токены подтверждения помещаются в зашифрованную очередь уведомлений. Условия запуска, разрешения и дополнительные маршруты участников, закрытия и экспорта описаны в [справке по локальной регистрации](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/local-saas-ru.md).
 
 `/health/` проверяет процесс; `/ready/` — соединение с БД. При `DEBUG=true` доступны `/api/v2/docs`, `/api/v2/redoc`, `/api/v2/openapi.json`; в production-конфигурации эти страницы отключены.
 
-Источники: [FastAPI routes](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/fastapi/routers.py), [командные лимиты](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/limits.py), [console routes](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/console/urls.py), [режим документации FastAPI](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/fastapi/application.py).
+[Маршруты FastAPI](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/fastapi/routers.py) · [Лимиты команд](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/limits.py) · [Маршруты консоли](https://github.com/Artem7898/ai-agents-platform/blob/main/src/console/urls.py) · [Режим справки FastAPI](https://github.com/Artem7898/ai-agents-platform/blob/main/src/api/fastapi/application.py)

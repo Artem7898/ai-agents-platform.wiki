@@ -15,18 +15,26 @@ Web и worker должны использовать одну версию при
 
 Для параллельных workers и проверки блокировок нужна PostgreSQL. SQLite не подтверждает гарантии конкурентного исполнения. Начните с [Установки Linux](https://github.com/Artem7898/ai-agents-platform/wiki/Quick-Start-Linux) или [Windows 11](https://github.com/Artem7898/ai-agents-platform/wiki/Installation-Windows-11).
 
+Готовый Docker-образ по умолчанию использует `config.settings.prod` и отказывается
+запускаться без допустимого секретного ключа, URL PostgreSQL и списка разрешённых
+хостов. Локальный Compose явно выбирает профиль разработки с PostgreSQL.
+Зависимости устанавливаются при сборке образа. В итоговом образе нет `uv`, `pip`
+и `ensurepip`. Запускайте `python manage.py` и `uvicorn` напрямую.
+[Развёртывание](https://github.com/Artem7898/ai-agents-platform/blob/main/README_RU.md#production) · [Проверка образа](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/security-dependency-checks.md)
+
 ## Основные переменные
 
 | Настройка | По умолчанию | Смысл |
 | --- | --- | --- |
-| `DJANGO_SETTINGS_MODULE` | Выбирается точкой входа | Явно задайте профиль процесса. |
+| `DJANGO_SETTINGS_MODULE` | Production в готовом образе | Явно задайте профиль при установке из исходников и использовании других точек входа. |
 | `SECRET_KEY` | Небезопасное dev-значение | Production требует случайный ключ не короче 50 символов. |
 | `DATABASE_URL` | Локальная SQLite | Production принимает PostgreSQL URL; для развёртывания рекомендуется разделить роли миграций и runtime. |
 | `ALLOWED_HOSTS` | `['localhost','127.0.0.1']` | Production требует явные нелокальные имена без `*`. |
 | `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` | `[]` | Явные origins; deploy checks требуют HTTPS без wildcard. |
 | `REDIS_URL` | Пусто | Без него cache process-local. Общие production-лимиты входа требуют Redis. |
 | `NOVA_TRACING_ENABLED` | `false` | Внешний tracing включается после проверки политики данных. |
-| `TRUST_PROXY_HEADERS` | `false` | Включать только за прокси, который перезаписывает заголовок и закрывает прямой доступ. |
+| `TRUST_PROXY_HEADERS` | `false` | Разрешает Django учитывать заголовок HTTPS только за доверенным прокси, который перезаписывает заголовок и закрывает прямой доступ. |
+| `FORWARDED_ALLOW_IPS` | Пусто в готовом образе | Доверенные адреса прокси для Uvicorn. Если лимиты по IP используют переданный клиентский адрес, явно задайте адреса прокси и настройте перезапись заголовков. |
 | `OUTBOX_LEASE_SECONDS` | `600` | Срок lease команды, допустимо 3–86400 секунд. |
 | `OUTBOX_MAX_ATTEMPTS` | `3` | Максимум попыток команды, диапазон 1–100. |
 
@@ -39,8 +47,9 @@ Web и worker должны использовать одну версию при
 | `EXECUTION_MAX_BODY_BYTES` | `65536` | Байты HTTP-команды и сериализованного сервисного ввода. |
 | `EXECUTION_BODY_TIMEOUT_SECONDS` | `10` | ASGI deadline чтения тела команды. WSGI требует timeout сервера. |
 | `EXECUTION_RATE_LIMIT` | `60` | Принятые запуски владельца за последние 60 секунд. |
-| `EXECUTION_MAX_PENDING_RUNS` | `100` | Общий backlog `pending/running/waiting_human` владельца. |
+| `EXECUTION_MAX_PENDING_RUNS` | `100` | Общая очередь владельца в состояниях `pending`, `running`, `waiting_human` и `waiting_access`. |
 | `BILLING_ENABLED`, `BILLING_MODE` | `false`, `test` | Учёт подписок не включён автоматически. |
+| `LOCAL_SAAS_ENABLED` | `false` | Локальная проверка аккаунтов и пробного периода. Режим требует `DEBUG` и `LOCAL_ACCOUNT_OUTBOX_KEYS` для зашифрованных уведомлений. |
 | `DEMO_TRIAGE_ENABLED` | `false` | Локальная демонстрация и её sink. |
 | `HELPDESK_LOCAL_ENABLED` | `false` | Подписанный локальный вход helpdesk. |
 | `SIDE_EFFECTS_ENABLED` | `false` | Отдельный реестр внешних операций. |
@@ -71,7 +80,8 @@ Managed runtime хранит `secret_ref`, но не API key. Сервер со�
 | AWS Secrets Manager | SDK credential chain и `LLM_AWS_REGION` при необходимости. Read policy ограничивается указанными secret IDs. |
 | Google Secret Manager | Application Default Credentials; project задаётся числовым project number. Доступ ограничивается нужными секретами/версиями. |
 
-Для AWS/GCP установите SDK extras в оба процесса:
+Готовый образ уже содержит SDK AWS и GCP. При установке из исходников установите
+дополнения в окружение, которое используют оба процесса:
 
 ```sh
 uv sync --frozen --extra aws --extra gcp
@@ -97,8 +107,10 @@ uv sync --frozen --extra aws --extra gcp
 
 ## Проверяемые источники
 
-- [Все EnvSettings и defaults](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/config/settings/base.py).
-- [Production validation](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/config/settings/prod.py).
-- [Backend contracts, IAM и процедура ротации](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/docs/secret-manager.md).
+- [Настройки окружения и значения по умолчанию](https://github.com/Artem7898/ai-agents-platform/blob/main/config/settings/base.py).
+- [Проверка production-настроек](https://github.com/Artem7898/ai-agents-platform/blob/main/config/settings/prod.py).
+- [Сборка и настройки образа](https://github.com/Artem7898/ai-agents-platform/blob/main/Dockerfile).
+- [Контракты хранилищ, IAM и процедура ротации](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/secret-manager.md).
+- [Настройка локальных аккаунтов и пробного периода](https://github.com/Artem7898/ai-agents-platform/blob/main/docs/local-saas-ru.md).
 
 Далее: [LLM и GGUF](https://github.com/Artem7898/ai-agents-platform/wiki/LLM-Runtimes-and-GGUF) · [Интеграции](https://github.com/Artem7898/ai-agents-platform/wiki/Integrations) · [Безопасность и данные](https://github.com/Artem7898/ai-agents-platform/wiki/Security-and-Data).

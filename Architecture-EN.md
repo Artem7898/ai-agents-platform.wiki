@@ -4,7 +4,7 @@
 
 AI Agents Platform combines Django, FastAPI, and a separate command worker in one application. PostgreSQL stores definitions, runs, checkpoints, and the command queue. This allows processing to recover after a worker stops, but does not replace an external service's guarantees when a request is sent again.
 
-This description was checked against commit [`ff181cf`](https://github.com/Artem7898/ai-agents-platform/tree/ff181cf1ea900f51a93cc7a115f04151a128d160). A real helpdesk and a real email provider have not yet been selected; local contracts and recovery checks are treated separately from verification of an external service's behavior.
+The application behavior described here was checked against [`7b75451`](https://github.com/Artem7898/ai-agents-platform/tree/7b7545196d1ec2823e6872d01e84a5ecaba7010d). Local contracts and recovery checks apply to their tested setup and revision. A real helpdesk and email provider still need acceptance on the target deployment. See [Platform Capabilities](https://github.com/Artem7898/ai-agents-platform/wiki/Platform-Capabilities-EN) for the current scope.
 
 ## Components and Data Flow
 
@@ -41,7 +41,7 @@ The web application accepts a command and saves it to the outbox. The worker ret
 
 The shared entry point is `config.asgi:application`. Django initializes before the ORM-backed FastAPI routes are imported. The outer ASGI wrapper bounds request bodies and applies HTTP security settings. WebSocket connections are closed; workflow events are available through bounded polling rather than WebSocket or SSE.
 
-Sources: [ASGI dispatcher](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/config/asgi.py), [Django URLconf](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/config/urls.py), [HTTP security](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/security.py).
+Sources: [ASGI dispatcher](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/config/asgi.py), [Django URLconf](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/config/urls.py), [HTTP security](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/api/security.py).
 
 ## Domain Modules
 
@@ -50,7 +50,9 @@ Sources: [ASGI dispatcher](https://github.com/Artem7898/ai-agents-platform/blob/
 | `src/agents` | Agent definitions, AsyncOpenAI client, tool registry and permissions |
 | `src/workflows` | DAG validation, limits, server-side output schema registry |
 | `src/runs` | Runs, snapshots, checkpoints, events, outbox, and executor |
-| `src/runtimes` | Managed LLM runtimes, authorized assignments, secret resolution |
+| `src/runtimes` | LLM runtimes, provider connections, model routing, and server-side secret resolution |
+| `src/accounts`, `src/saas` | Opt-in local identity, workspace membership, and command authorization |
+| `src/trials` | Managed workspace trial limits, execution admission, and access holds |
 | `src/usage` | Accounting for physical LLM attempts, tokens, quotas, and usage rates |
 | `src/billing` | Subscriptions, periods, invoices, and payment records through a shared layer |
 | `src/triage` | Ticket classification, typed confirmation, team, and queue |
@@ -67,12 +69,14 @@ Sources: [ASGI dispatcher](https://github.com/Artem7898/ai-agents-platform/blob/
 | `WorkflowRun` | Status, input, output, frozen definitions, and checkpoint |
 | `RunEvent` | Ordered event journal with a unique sequence number within the run |
 | `OutboxMessage` | Command, attempts, availability time, lease, and ownership token |
+| `SaasRunScope`, `SaasCommandAuthorization` | Immutable workspace and owner for a scoped run, plus the actor and action for each queued command in that scope |
+| `TrialGrant` | One trial per workspace with frozen dates and limits and persistent usage counters |
 | LLM usage and billing records | Consumption and financial records, separate from workflow status |
 | `ExternalOperation` | External action intent, result, and evidence state |
 
 New events are saved in `RunEvent`. The legacy `WorkflowRun.events` JSON field remains for compatibility and is not the primary journal for new events.
 
-Sources: [run models](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/models.py), [external operation models](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/side_effects/models.py).
+Sources: [run models](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/models.py), [external operation models](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/side_effects/models.py).
 
 ## Run Creation Transaction Boundary
 
@@ -81,7 +85,7 @@ When accepting `execute`, the shared service:
 1. Checks workflow visibility, input data, and admission limits.
 2. Processes `Idempotency-Key`, if provided.
 3. Captures snapshots of the workflow, agents, runtimes, and output schemas.
-4. Creates `WorkflowRun`, the initial event, and the outbox command in one transaction.
+4. Creates `WorkflowRun`, the initial event, and the outbox command in one transaction. For a managed run, the same transaction records its workspace scope and the actor who requested the command.
 
 A failure before commit does not leave a run without its command. A successful HTTP `202` means that the command was accepted; business process completion must be checked through the run's state and result.
 
@@ -89,16 +93,18 @@ Admission of new runs for one owner is serialized through a lock on the user row
 
 Repeating the same command with the same key and data returns the existing run. Changed data with the previous key is rejected. Without a key, two `execute` requests may create two separate runs.
 
-Sources: [command services](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/services.py), [admission limits](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/api/limits.py).
+Sources: [command services](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/services.py), [admission limits](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/api/limits.py).
 
 ## Configuration Snapshots and Current Permissions
 
-Snapshots prevent an existing run from silently switching to a newer definition. They do not grant permanent authorization for an action:
+Snapshots keep existing runs on their saved definitions. The worker checks current permissions when processing those runs.
 
-- Ownership and an authorized runtime assignment are checked when the run is created.
+- Ownership and runtime assignment are checked when the run is created. New runs freeze the selected provider/model and any explicitly configured fallback destinations. The worker checks current endpoint and credential authorization before dispatch.
 - Tool calls are constrained by the registry, the agent's allow-list, and current authorization checks.
 - Delegated triage confirmation is checked when the command is queued and again before the worker resumes execution.
 - Secrets are resolved on the server through authorized references; plaintext keys are not required in a workflow, browser, or snapshot.
+
+In the opt-in local SaaS mode, `X-Workspace-ID` selects a workspace. The server checks active membership and permission for the requested action. Resource and billing ownership stays with the workspace owner. The authenticated user remains the actor. The worker checks the recorded actor and current entitlement when claiming a command. The executor rechecks authorization before LLM and tool calls. On explicit enrollment, existing runs are recorded as a fixed historical set. A new managed run requires a valid workspace scope. [Workspace authorization code](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/saas/access.py) · [Trial policies](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/docs/local-saas.md)
 
 A definition's `version` is an explicit field. Editing a record does not, by itself, create a new immutable version. A reproducible release requires a separate version and preservation of the Git SHA, snapshots, and model digest.
 
@@ -112,7 +118,7 @@ After a worker stops, a command whose lease has expired can be processed again. 
 
 Command delivery can repeat. There is an uncertainty window between an external service accepting a request and the checkpoint being committed. Such an action requires a stable operation key, a provider deduplication contract, and/or independent verification of the result. A PostgreSQL status alone is insufficient.
 
-Details: [Operations and Recovery](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery-EN), [Testing and Evidence](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence-EN). Code: [outbox](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/outbox.py), [persistence](https://github.com/Artem7898/ai-agents-platform/blob/ff181cf1ea900f51a93cc7a115f04151a128d160/src/runs/persistence.py).
+Details: [Operations and Recovery](https://github.com/Artem7898/ai-agents-platform/wiki/Operations-and-Recovery-EN), [Testing and Evidence](https://github.com/Artem7898/ai-agents-platform/wiki/Testing-and-Evidence-EN). Code: [outbox](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/outbox.py), [persistence](https://github.com/Artem7898/ai-agents-platform/blob/7b7545196d1ec2823e6872d01e84a5ecaba7010d/src/runs/persistence.py).
 
 ## Security and Deployment Boundaries
 
@@ -125,7 +131,7 @@ Details: [Operations and Recovery](https://github.com/Artem7898/ai-agents-platfo
 | Execution data | Inputs, outputs, and context may contain business data; access must be restricted |
 | Uncertain external action | Hold/reconciliation/review instead of unconditional retry |
 
-Web and worker run as separate processes using a coordinated application version and one database. Recovery checks require the same database and compatible schema/code versions. Changes to permissions or queue formats must account for workers that are already running; an old process does not automatically acquire new checks.
+Web and worker run as separate processes using a coordinated application version and one database. The final image defaults to production settings. Local Compose selects development settings explicitly. Recovery checks require the same database and compatible schema/code versions. Changes to permissions or queue formats must account for workers that are already running; an old process does not automatically acquire new checks.
 
 The `/ready/` health check confirms only database connectivity. It does not establish Ollama availability, correct operation of every tool, remaining quota, or worker execution.
 
